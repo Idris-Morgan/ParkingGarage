@@ -1,3 +1,4 @@
+
 using System;
 using System.Security.Cryptography;
 using ParkingGarage.DBconnector;
@@ -55,7 +56,15 @@ namespace ParkingGarage.Control
             if (account == null || string.IsNullOrEmpty(password))
                 return false;
 
-            return PasswordHasher.VerifyPassword(password, account.GetPasswordHash());
+            return PasswordHasher.VerifyPassword(
+                password, account.GetPasswordHash());
+        }
+
+        // Clear the authenticated user's session after logout.
+        // Called by LogoutControl.endSession().
+        public void ClearSession()
+        {
+            currentAccount = null;
         }
     }
 
@@ -67,9 +76,11 @@ namespace ParkingGarage.Control
         public static string HashPassword(string password)
         {
             if (string.IsNullOrEmpty(password) || password.Length > 128)
-                throw new ArgumentException("Password must contain 1 to 128 characters.");
+                throw new ArgumentException(
+                    "Password must contain 1 to 128 characters.");
 
             byte[] salt = new byte[16];
+
             using (RandomNumberGenerator rng = RandomNumberGenerator.Create())
             {
                 rng.GetBytes(salt);
@@ -79,29 +90,36 @@ namespace ParkingGarage.Control
                 password, salt, Iterations, HashAlgorithmName.SHA256))
             {
                 byte[] hash = pbkdf2.GetBytes(32);
+
                 return "PBKDF2-SHA256$" + Iterations + "$" +
-                    Convert.ToBase64String(salt) + "$" + Convert.ToBase64String(hash);
+                    Convert.ToBase64String(salt) + "$" +
+                    Convert.ToBase64String(hash);
             }
         }
 
         public static bool VerifyPassword(string password, string storedHash)
         {
-            if (string.IsNullOrEmpty(password) || string.IsNullOrEmpty(storedHash))
+            if (string.IsNullOrEmpty(password) ||
+                string.IsNullOrEmpty(storedHash))
                 return false;
 
             try
             {
                 string[] parts = storedHash.Split('$');
+
                 if (parts.Length != 4 || parts[0] != "PBKDF2-SHA256")
                     return false;
 
                 int iterations;
+
                 if (!int.TryParse(parts[1], out iterations) ||
-                    iterations < 10000 || iterations > 1000000)
+                    iterations < 10000 ||
+                    iterations > 1000000)
                     return false;
 
                 byte[] salt = Convert.FromBase64String(parts[2]);
                 byte[] expected = Convert.FromBase64String(parts[3]);
+
                 if (salt.Length != 16 || expected.Length != 32)
                     return false;
 
@@ -109,15 +127,29 @@ namespace ParkingGarage.Control
                     password, salt, iterations, HashAlgorithmName.SHA256))
                 {
                     byte[] actual = pbkdf2.GetBytes(32);
+
                     int difference = 0;
+
                     for (int i = 0; i < expected.Length; i++)
+                    {
                         difference |= actual[i] ^ expected[i];
+                    }
+
                     return difference == 0;
                 }
             }
-            catch (FormatException) { return false; }
-            catch (ArgumentException) { return false; }
-            catch (CryptographicException) { return false; }
+            catch (FormatException)
+            {
+                return false;
+            }
+            catch (ArgumentException)
+            {
+                return false;
+            }
+            catch (CryptographicException)
+            {
+                return false;
+            }
         }
     }
 }
