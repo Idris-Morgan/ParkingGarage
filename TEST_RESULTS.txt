@@ -1,2 +1,0 @@
-PASS: startup, database initialization, no default accounts, demo setup, customer/employee login, invalid login, ticket entities, login/logout records, both role-button modal navigation/back paths, and startup failure state.
-UI previews were rendered directly from the Windows Forms controls. Manual click-through remains recommended.
