@@ -18,7 +18,7 @@ namespace ParkingGarage.Boundary
 
         internal static Button Button(string text, bool primary = false)
         {
-            Button b = new Button { Text = text, Dock = DockStyle.Fill, Height = 48,
+            Button b = new RoundedButton { Text = text, Dock = DockStyle.Fill, Height = 48,
                 Font = new Font("Segoe UI", 11, FontStyle.Bold), FlatStyle = FlatStyle.Flat,
                 BackColor = primary ? Accent : Color.White, ForeColor = primary ? Color.White : Ink,
                 Cursor = Cursors.Hand, Margin = new Padding(0, 0, 0, 8) };
@@ -34,6 +34,79 @@ namespace ParkingGarage.Boundary
             f.MinimizeBox = false; f.BackColor = Background; f.AutoScaleMode = AutoScaleMode.None;
             f.Font = new Font("Segoe UI", 10); f.ForeColor = Ink;
         }
+    }
+
+    internal sealed class RoundedButton : Button
+    {
+        private bool hovered;
+        private bool pressed;
+
+        public RoundedButton()
+        {
+            SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint |
+                ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
+        }
+
+        private static GraphicsPath Rounded(RectangleF rectangle, float radius)
+        {
+            GraphicsPath path = new GraphicsPath();
+            float diameter = radius * 2;
+            path.AddArc(rectangle.Left, rectangle.Top, diameter, diameter, 180, 90);
+            path.AddArc(rectangle.Right - diameter, rectangle.Top, diameter, diameter, 270, 90);
+            path.AddArc(rectangle.Right - diameter, rectangle.Bottom - diameter, diameter, diameter, 0, 90);
+            path.AddArc(rectangle.Left, rectangle.Bottom - diameter, diameter, diameter, 90, 90);
+            path.CloseFigure();
+            return path;
+        }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            Graphics g = e.Graphics;
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            g.Clear(Parent?.BackColor ?? Theme.Background);
+            if (Width < 16 || Height < 16) return;
+            bool primary = BackColor == Theme.Accent;
+            int offset = pressed && Enabled ? 2 : 0;
+            RectangleF face = new RectangleF(2, 1 + offset, Width - 5, Height - 7);
+            using (GraphicsPath shadow = Rounded(new RectangleF(2, 5, Width - 5, Height - 7), 10))
+            using (SolidBrush brush = new SolidBrush(Color.FromArgb(42, 56, 68, 58)))
+                g.FillPath(brush, shadow);
+            Color top = primary ? Color.FromArgb(43, 113, 92) : Color.White;
+            Color bottom = primary ? Theme.Accent : Color.FromArgb(233, 238, 241);
+            if (hovered && Enabled)
+            {
+                top = primary ? Color.FromArgb(51, 128, 105) : Color.FromArgb(250, 253, 252);
+                bottom = primary ? Color.FromArgb(35, 104, 84) : Color.FromArgb(221, 235, 228);
+            }
+            if (pressed && Enabled) { top = bottom; }
+            if (!Enabled) { top = Color.FromArgb(232, 235, 237); bottom = Color.FromArgb(222, 226, 229); }
+            using (GraphicsPath path = Rounded(face, 10))
+            using (LinearGradientBrush fill = new LinearGradientBrush(face, top, bottom, LinearGradientMode.Vertical))
+            using (Pen border = new Pen(primary && Enabled ? Color.FromArgb(22, 72, 57) : Color.FromArgb(174, 187, 195), 1))
+            {
+                g.FillPath(fill, path);
+                g.DrawPath(border, path);
+            }
+            Rectangle textArea = Rectangle.Round(face);
+            TextRenderer.DrawText(g, Text, Font, textArea,
+                Enabled ? ForeColor : Theme.Muted,
+                TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
+            if (Focused && ShowFocusCues)
+            {
+                Rectangle focus = Rectangle.Inflate(textArea, -9, -9);
+                ControlPaint.DrawFocusRectangle(g, focus, Enabled ? ForeColor : Theme.Muted, bottom);
+            }
+        }
+
+        protected override void OnMouseEnter(EventArgs e) { hovered = true; Invalidate(); base.OnMouseEnter(e); }
+        protected override void OnMouseLeave(EventArgs e) { hovered = pressed = false; Invalidate(); base.OnMouseLeave(e); }
+        protected override void OnMouseDown(MouseEventArgs e) { if (e.Button == MouseButtons.Left) pressed = true; Invalidate(); base.OnMouseDown(e); }
+        protected override void OnMouseUp(MouseEventArgs e) { pressed = false; Invalidate(); base.OnMouseUp(e); }
+        protected override void OnKeyDown(KeyEventArgs e) { if (e.KeyCode == Keys.Space) pressed = true; Invalidate(); base.OnKeyDown(e); }
+        protected override void OnKeyUp(KeyEventArgs e) { pressed = false; Invalidate(); base.OnKeyUp(e); }
+        protected override void OnEnabledChanged(EventArgs e) { pressed = false; Invalidate(); base.OnEnabledChanged(e); }
+        protected override void OnGotFocus(EventArgs e) { Invalidate(); base.OnGotFocus(e); }
+        protected override void OnLostFocus(EventArgs e) { pressed = false; Invalidate(); base.OnLostFocus(e); }
     }
 
     internal sealed class GarageArt : System.Windows.Forms.Control

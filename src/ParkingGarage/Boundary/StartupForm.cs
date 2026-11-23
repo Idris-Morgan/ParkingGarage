@@ -14,14 +14,12 @@ namespace ParkingGarage.Boundary
         public StartupForm(StartupControl control, bool demo = false, bool initializeOnShow = true)
         {
             this.control = control; this.demo = demo;
-            Theme.Configure(this, "On-yeka Parking Spot", new Size(680, 620));
+            Theme.Configure(this, "On-yeka Parking Spot", new Size(680, 580));
             TableLayoutPanel page = new TableLayoutPanel { Dock = DockStyle.Fill,
-                Padding = new Padding(36, 22, 36, 22), ColumnCount = 1, RowCount = 9 };
-            foreach (int height in new[] { 27, 55, 40, 175, 53, 95, 32, 50, 24 })
+                Padding = new Padding(36, 22, 36, 22), ColumnCount = 1, RowCount = 8 };
+            foreach (int height in new[] { 55, 40, 175, 53, 78, 32, 50, 24 })
                 page.RowStyles.Add(new RowStyle(SizeType.Absolute, height));
             Controls.Add(page);
-            Label tag = Theme.Text("ON-YEKA  /  PARKING GARAGE", 9, true);
-            tag.ForeColor = Theme.Muted; page.Controls.Add(tag);
             page.Controls.Add(Theme.Text("On-yeka Parking Spot", 23, true));
             Label intro = Theme.Text("Welcome to On-yeka Parking Spot.", 11);
             intro.ForeColor = Theme.Muted; page.Controls.Add(intro);
@@ -30,9 +28,9 @@ namespace ParkingGarage.Boundary
             TableLayoutPanel choices = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, Margin = Padding.Empty };
             choices.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
             choices.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
-            CustomerButton = Theme.Button("Customer\nTickets & payments", true);
+            CustomerButton = Theme.Button("Customer", true);
             CustomerButton.AccessibleName = "Customer"; CustomerButton.Margin = new Padding(0, 0, 7, 6);
-            EmployeeButton = Theme.Button("Employee\nTicket management");
+            EmployeeButton = Theme.Button("Employee");
             EmployeeButton.AccessibleName = "Employee"; EmployeeButton.Margin = new Padding(7, 0, 0, 6);
             CustomerButton.Enabled = EmployeeButton.Enabled = false;
             CustomerButton.Click += (_, _) => OpenRole("Customer");
