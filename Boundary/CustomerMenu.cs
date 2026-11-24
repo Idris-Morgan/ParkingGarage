@@ -9,7 +9,7 @@ using ParkingGarage.Entity;
 
 namespace ParkingGarage.Boundary
 {
-    public class CustomerMenu : Form
+    public class CustomerMenu : MainMenu
     {
         private readonly LoginControl loginControl;
 
@@ -516,16 +516,6 @@ namespace ParkingGarage.Boundary
         private void LogoutButton_Click(
             object sender, EventArgs e)
         {
-            DialogResult result = MessageBox.Show(
-                this,
-                "Are you sure you want to log out?",
-                "Confirm Logout",
-                MessageBoxButtons.YesNo,
-                MessageBoxIcon.Question);
-
-            if (result != DialogResult.Yes)
-                return;
-
             try
             {
                 Account account =
@@ -542,13 +532,6 @@ namespace ParkingGarage.Boundary
 
                 logoutControl.logout(
                     account.GetUsername());
-
-                MessageBox.Show(
-                    this,
-                    "You have successfully logged out!",
-                    "Logout",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Information);
 
                 Close();
             }
