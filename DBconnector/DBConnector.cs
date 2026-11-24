@@ -803,5 +803,4 @@ namespace ParkingGarage.DBconnector
     }
 }
 
-    }
-}
+
