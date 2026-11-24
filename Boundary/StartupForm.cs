@@ -403,7 +403,7 @@ namespace ParkingGarage.Boundary
             {
                 Text = demo
                     ? "Startup preview | Database and login connect during team integration"
-                    : "Desktop application | Local garage records",
+                    : "",
 
                 Font = new Font("Segoe UI", 9),
 
