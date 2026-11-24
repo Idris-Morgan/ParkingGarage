@@ -1,4 +1,17 @@
+# .NET build files
 bin/
 obj/
 .vs/
+
+# SQLite database files
+*.db
+*.db-shm
+*.db-wal
+
+# User-specific Visual Studio files
 *.user
+*.suo
+
+# Temporary files
+*.tmp
+*.log

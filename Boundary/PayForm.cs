@@ -3,11 +3,11 @@ using System.Drawing;
 using System.Globalization;
 using System.Windows.Forms;
 using ParkingGarage.Control;
+using ParkingGarage.DBconnector;
 using ParkingGarage.Entity;
 
 namespace ParkingGarage.Boundary
 {
-    // PayTicket boundary form (RAD Figure 3.3).
     public sealed class PayForm : Form
     {
         private readonly PayControl control;
@@ -38,7 +38,9 @@ namespace ParkingGarage.Boundary
 
             Text = "On-yeka Parking Spot - Pay Ticket";
             StartPosition = FormStartPosition.CenterParent;
-            ClientSize = new Size(450, 380);
+            AutoScaleMode = AutoScaleMode.None;
+            Font = new Font("Segoe UI", 16, FontStyle.Regular, GraphicsUnit.Pixel);
+            ClientSize = new Size(540, 480);
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MaximizeBox = false;
             MinimizeBox = false;
@@ -48,34 +50,46 @@ namespace ParkingGarage.Boundary
                 Dock = DockStyle.Fill,
                 Padding = new Padding(22),
                 ColumnCount = 2,
-                RowCount = 8
+                RowCount = 10
             };
-            layout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 145));
+            layout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 170));
             layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 50));
-            for (int i = 0; i < 5; i++)
+            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 60));
+            for (int i = 0; i < 7; i++)
                 layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 40));
-            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 52));
+            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 54));
             layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
 
             Label heading = new Label
             {
                 Text = "Customer Pay Ticket",
-                Font = new Font(Font.FontFamily, 15, FontStyle.Bold),
+                Font = new Font("Segoe UI", 24, FontStyle.Bold, GraphicsUnit.Pixel),
                 Dock = DockStyle.Fill,
                 TextAlign = ContentAlignment.MiddleCenter
             };
             layout.Controls.Add(heading, 0, 0);
             layout.SetColumnSpan(heading, 2);
 
+            // Show elapsed and billed hours separately, so the fixed
+            // per-started-hour rate is transparent to the customer.
+            int billableHours = DBConnector.GetBillableHours(hoursParked);
+            decimal standardPrice = billableHours * DBConnector.HourlyRate;
+            bool adjusted = Math.Round(selectedTicket.GetAmount(), 2) !=
+                (double)standardPrice;
+
             AddReadOnlyRow(layout, 1, "Ticket ID:",
                 selectedTicket.GetTicketid().ToString(CultureInfo.InvariantCulture));
-            AddReadOnlyRow(layout, 2, "Hours parked:",
-                hoursParked.ToString("0.##", CultureInfo.InvariantCulture));
-            AddReadOnlyRow(layout, 3, "Total due:",
-                selectedTicket.GetAmount().ToString("C2", CultureInfo.GetCultureInfo("en-US")));
+            AddReadOnlyRow(layout, 2, "Time parked:",
+                hoursParked.ToString("0.##", CultureInfo.InvariantCulture) + " hours");
+            AddReadOnlyRow(layout, 3, "Billable hours:",
+                billableHours.ToString(CultureInfo.InvariantCulture));
+            AddReadOnlyRow(layout, 4, "Rate (started hour):",
+                DBConnector.HourlyRate.ToString("C2", CultureInfo.CurrentCulture));
+            AddReadOnlyRow(layout, 5, "Total due:",
+                selectedTicket.GetAmount().ToString("C2", CultureInfo.CurrentCulture) +
+                (adjusted ? " (adjusted)" : ""));
 
-            layout.Controls.Add(MakeLabel("Wallet type:"), 0, 4);
+            layout.Controls.Add(MakeLabel("Wallet type:"), 0, 6);
             walletBox = new ComboBox
             {
                 DropDownStyle = ComboBoxStyle.DropDownList,
@@ -83,16 +97,16 @@ namespace ParkingGarage.Boundary
             };
             walletBox.Items.AddRange(new object[] { "Apple Pay", "Google Wallet" });
             walletBox.SelectedIndex = 0;
-            layout.Controls.Add(walletBox, 1, 4);
+            layout.Controls.Add(walletBox, 1, 6);
 
-            layout.Controls.Add(MakeLabel("Phone / device ID:"), 0, 5);
+            layout.Controls.Add(MakeLabel("Phone / device ID:"), 0, 7);
             phoneBox = new TextBox
             {
                 Dock = DockStyle.Fill,
                 MaxLength = 15,
                 PlaceholderText = "10 to 15 characters"
             };
-            layout.Controls.Add(phoneBox, 1, 5);
+            layout.Controls.Add(phoneBox, 1, 7);
 
             payButton = new Button
             {
@@ -100,7 +114,7 @@ namespace ParkingGarage.Boundary
                 Dock = DockStyle.Fill
             };
             payButton.Click += (_, _) => SubmitPayment();
-            layout.Controls.Add(payButton, 0, 6);
+            layout.Controls.Add(payButton, 0, 8);
             layout.SetColumnSpan(payButton, 2);
             AcceptButton = payButton;
 
@@ -110,7 +124,7 @@ namespace ParkingGarage.Boundary
                 ForeColor = Color.Firebrick,
                 TextAlign = ContentAlignment.MiddleLeft
             };
-            layout.Controls.Add(feedbackLabel, 0, 7);
+            layout.Controls.Add(feedbackLabel, 0, 9);
             layout.SetColumnSpan(feedbackLabel, 2);
 
             Controls.Add(layout);

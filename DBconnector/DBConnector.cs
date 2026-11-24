@@ -1,4 +1,3 @@
-
 using System;
 using System.Data.SQLite;
 using System.IO;
@@ -11,6 +10,63 @@ namespace ParkingGarage.DBconnector
 {
     public static class DBConnector
     {
+        // Standard rate: $5 per started hour, with a one-hour minimum.
+        // Keep pricing in DBConnector; no additional Entity class is required.
+        public const decimal HourlyRate = 5.00m;
+
+        public static int GetBillableHours(double elapsedHours)
+        {
+            if (double.IsNaN(elapsedHours) || double.IsInfinity(elapsedHours) ||
+                elapsedHours < 0 || elapsedHours > int.MaxValue - 1)
+            {
+                throw new ArgumentException("Invalid parking duration.", nameof(elapsedHours));
+            }
+
+            return Math.Max(1, checked((int)Math.Ceiling(elapsedHours)));
+        }
+
+        private static decimal CalculateCharge(DateTime entry, DateTime exit)
+        {
+            return GetBillableHours((exit - entry).TotalHours) * HourlyRate;
+        }
+
+        // Open tickets are priced through the current time; recorded exits
+        // are priced through their exit time. Invalid timestamps retain the
+        // stored price rather than silently substituting another value.
+        private static bool TryCalculateCharge(
+            string entryText,
+            string exitText,
+            DateTime asOf,
+            out decimal charge)
+        {
+            charge = 0m;
+            if (!DateTime.TryParse(
+                entryText,
+                CultureInfo.InvariantCulture,
+                DateTimeStyles.AllowWhiteSpaces,
+                out DateTime entry))
+            {
+                return false;
+            }
+
+            DateTime exit = asOf;
+            if (!string.IsNullOrWhiteSpace(exitText) &&
+                !DateTime.TryParse(
+                    exitText,
+                    CultureInfo.InvariantCulture,
+                    DateTimeStyles.AllowWhiteSpaces,
+                    out exit))
+            {
+                return false;
+            }
+
+            if (exit < entry)
+                return false;
+
+            charge = CalculateCharge(entry, exit);
+            return true;
+        }
+
         // Database location:
         // C:\Users\<User>\AppData\Local\ParkingGarage\garage.db
         private static readonly string DatabaseDirectory =
@@ -236,14 +292,16 @@ namespace ParkingGarage.DBconnector
 
 #if DEBUG
         // Seed three unpaid tickets for the existing demo customer.
-        // Safe to run at every debug startup: if any ticket already exists
-        // for the demo customer, existing data is left unchanged.
-        public static void SeedDemoTickets()
+        // By default, existing demo tickets are preserved. Use reset=true only
+        // once when intentionally clearing old demo payments/edits/tickets.
+        public static void SeedDemoTickets(
+            bool resetExistingDemoTickets = false)
         {
             using (SQLiteConnection connection = OpenConnection())
             using (SQLiteTransaction transaction = connection.BeginTransaction())
             {
                 int customerId;
+
                 using (SQLiteCommand find = new SQLiteCommand(
                     @"SELECT ID FROM ACCOUNT
                       WHERE USERNAME = @username AND ROLE = 'Customer';",
@@ -251,6 +309,7 @@ namespace ParkingGarage.DBconnector
                 {
                     find.Parameters.AddWithValue("@username", "demo_customer");
                     object result = find.ExecuteScalar();
+
                     if (result == null || result == DBNull.Value)
                         throw new InvalidOperationException(
                             "Create the demo customer before seeding tickets.");
@@ -258,6 +317,31 @@ namespace ParkingGarage.DBconnector
                     customerId = Convert.ToInt32(result);
                 }
 
+                if (resetExistingDemoTickets)
+                {
+                    // Only records belonging to demo_customer are deleted.
+                    // Delete child records first to satisfy foreign keys.
+                    string[] cleanupStatements =
+                    {
+                        @"DELETE FROM PAYMENT WHERE TICKID IN
+                          (SELECT TICID FROM TICKET WHERE ACCOUNT_ID = @accountId);",
+                        @"DELETE FROM TICKET_EDIT_LOG WHERE TICKID IN
+                          (SELECT TICID FROM TICKET WHERE ACCOUNT_ID = @accountId);",
+                        @"DELETE FROM TICKET WHERE ACCOUNT_ID = @accountId;"
+                    };
+
+                    foreach (string sql in cleanupStatements)
+                    {
+                        using (SQLiteCommand cleanup =
+                            new SQLiteCommand(sql, connection, transaction))
+                        {
+                            cleanup.Parameters.AddWithValue("@accountId", customerId);
+                            cleanup.ExecuteNonQuery();
+                        }
+                    }
+                }
+
+                // On ordinary startup, leave existing tickets and history intact.
                 using (SQLiteCommand count = new SQLiteCommand(
                     @"SELECT COUNT(*) FROM TICKET WHERE ACCOUNT_ID = @accountId;",
                     connection, transaction))
@@ -273,18 +357,29 @@ namespace ParkingGarage.DBconnector
                 DateTime now = DateTime.Now;
                 var sampleTickets = new[]
                 {
-                    new { Amount = 12.50, Entry = now.AddHours(-3),
+                    // Two hours parked: $10.00.
+                    new { Entry = now.AddHours(-3),
                           Exit = now.AddHours(-1).ToString(
                               "yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture) },
-                    new { Amount = 8.00, Entry = now.AddHours(-1.5),
-                          Exit = "" },
-                    new { Amount = 22.00, Entry = now.AddHours(-8),
+                    // One and a half hours: $10.00 initially; still parked.
+                    new { Entry = now.AddHours(-1.5), Exit = "" },
+                    // Six hours parked: $30.00.
+                    new { Entry = now.AddHours(-8),
                           Exit = now.AddHours(-2).ToString(
                               "yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture) }
                 };
 
                 foreach (var sample in sampleTickets)
                 {
+                    DateTime endTime = now;
+                    if (!string.IsNullOrWhiteSpace(sample.Exit))
+                    {
+                        endTime = DateTime.Parse(
+                            sample.Exit, CultureInfo.InvariantCulture);
+                    }
+
+                    decimal standardCharge = CalculateCharge(sample.Entry, endTime);
+
                     using (SQLiteCommand insert = new SQLiteCommand(
                         @"INSERT INTO TICKET
                           (ACCOUNT_ID, PRICE, STATUS, ENTTIME, EXTTIME)
@@ -292,12 +387,11 @@ namespace ParkingGarage.DBconnector
                         connection, transaction))
                     {
                         insert.Parameters.AddWithValue("@accountId", customerId);
-                        insert.Parameters.AddWithValue("@price", sample.Amount);
+                        insert.Parameters.AddWithValue("@price", (double)standardCharge);
                         insert.Parameters.AddWithValue(
                             "@entry",
                             sample.Entry.ToString(
-                                "yyyy-MM-dd HH:mm:ss",
-                                CultureInfo.InvariantCulture));
+                                "yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture));
                         insert.Parameters.AddWithValue("@exit", sample.Exit);
                         insert.ExecuteNonQuery();
                     }
@@ -517,7 +611,9 @@ namespace ParkingGarage.DBconnector
             using (SQLiteConnection connection = OpenConnection())
             using (SQLiteCommand command = new SQLiteCommand(
                 @"SELECT T.TICID, A.NAME, T.PRICE,
-                 T.STATUS, T.ENTTIME, T.EXTTIME
+                 T.STATUS, T.ENTTIME, T.EXTTIME,
+                 EXISTS(SELECT 1 FROM TICKET_EDIT_LOG E
+                        WHERE E.TICKID = T.TICID) AS HAS_MANUAL_PRICE
           FROM TICKET T
           INNER JOIN ACCOUNT A
               ON A.ID = T.ACCOUNT_ID
@@ -568,7 +664,9 @@ namespace ParkingGarage.DBconnector
 
             string sql = @"
         SELECT T.TICID, A.NAME, T.PRICE,
-               T.STATUS, T.ENTTIME, T.EXTTIME
+               T.STATUS, T.ENTTIME, T.EXTTIME,
+               EXISTS(SELECT 1 FROM TICKET_EDIT_LOG E
+                      WHERE E.TICKID = T.TICID) AS HAS_MANUAL_PRICE
         FROM TICKET T
         INNER JOIN ACCOUNT A
             ON A.ID = T.ACCOUNT_ID
@@ -612,14 +710,33 @@ namespace ParkingGarage.DBconnector
         // Convert Database Record to Ticket.
         private static Ticket ReadTicket(SQLiteDataReader reader)
         {
+            string status = reader["STATUS"].ToString();
+            string entry = reader["ENTTIME"].ToString();
+            string exit = reader["EXTTIME"].ToString();
+            double price = Convert.ToDouble(reader["PRICE"]);
+
+            // Show the current standard hourly price for outstanding
+            // tickets, including previously seeded demonstration tickets.
+            // An employee adjustment is authoritative and must not be
+            // overwritten by the automatic hourly calculation.
+            bool manuallyAdjusted =
+                Convert.ToInt32(reader["HAS_MANUAL_PRICE"]) != 0;
+
+            if (!manuallyAdjusted &&
+                !string.Equals(status, "Paid", StringComparison.OrdinalIgnoreCase) &&
+                TryCalculateCharge(
+                    entry, exit, DateTime.Now, out decimal calculated))
+            {
+                price = (double)calculated;
+            }
+
             return new Ticket(
                 Convert.ToInt32(reader["TICID"]),
                 reader["NAME"].ToString(),
-                reader["ENTTIME"].ToString(),
-                reader["EXTTIME"].ToString(),
-                Convert.ToDouble(reader["PRICE"]),
-                reader["STATUS"].ToString()
-            );
+                entry,
+                exit,
+                price,
+                status);
         }
 
         // --------------------------------------------------
@@ -652,9 +769,12 @@ namespace ParkingGarage.DBconnector
             using (SQLiteTransaction transaction = connection.BeginTransaction())
             {
                 double price;
+                DateTime paymentTime = DateTime.Now;
 
                 using (SQLiteCommand find = new SQLiteCommand(
-                    @"SELECT T.PRICE
+                    @"SELECT T.PRICE, T.ENTTIME, T.EXTTIME,
+                             EXISTS(SELECT 1 FROM TICKET_EDIT_LOG E
+                                    WHERE E.TICKID = T.TICID) AS HAS_MANUAL_PRICE
                       FROM TICKET T
                       INNER JOIN USERSESSION S
                           ON S.ACCOUNT_ID = T.ACCOUNT_ID
@@ -672,17 +792,36 @@ namespace ParkingGarage.DBconnector
                     find.Parameters.AddWithValue("@tokenHash", tokenHash);
                     find.Parameters.AddWithValue("@now", DateTime.UtcNow.ToString("O"));
 
-                    object result = find.ExecuteScalar();
-                    if (result == null || result == DBNull.Value)
-                        throw new InvalidOperationException(
-                            "Ticket not found, already paid, or not owned by this customer.");
+                    using (SQLiteDataReader reader = find.ExecuteReader())
+                    {
+                        if (!reader.Read())
+                            throw new InvalidOperationException(
+                                "Ticket not found, already paid, or not owned by this customer.");
 
-                    price = Convert.ToDouble(result);
+                        price = Convert.ToDouble(reader["PRICE"]);
+                        string entryText = reader["ENTTIME"].ToString();
+                        string storedExit = reader["EXTTIME"].ToString();
+                        bool manuallyAdjusted =
+                            Convert.ToInt32(reader["HAS_MANUAL_PRICE"]) != 0;
+
+                        // Verify the standard charge at checkout; no employee
+                        // adjustments are silently overwritten.
+                        if (!manuallyAdjusted &&
+                            TryCalculateCharge(
+                                entryText, storedExit, paymentTime,
+                                out decimal currentCharge))
+                        {
+                            price = (double)currentCharge;
+                        }
+                    }
                 }
 
                 if (Math.Round(payment.getTotal(), 2, MidpointRounding.AwayFromZero) !=
                     Math.Round(price, 2, MidpointRounding.AwayFromZero))
-                    throw new InvalidOperationException("Payment does not match ticket balance.");
+                {
+                    throw new InvalidOperationException(
+                        "Parking balance has changed. Reopen the payment screen for an updated total.");
+                }
 
                 using (SQLiteCommand insert = new SQLiteCommand(
                     @"INSERT INTO PAYMENT
@@ -701,12 +840,19 @@ namespace ParkingGarage.DBconnector
                 }
 
                 using (SQLiteCommand update = new SQLiteCommand(
-                    @"UPDATE TICKET SET STATUS = 'Paid'
+                    @"UPDATE TICKET
+                      SET STATUS = 'Paid', PRICE = @price,
+                          EXTTIME = CASE WHEN TRIM(EXTTIME) = ''
+                                         THEN @exitTime ELSE EXTTIME END
                       WHERE TICID = @id
                         AND STATUS COLLATE NOCASE <> 'Paid';",
                     connection, transaction))
                 {
                     update.Parameters.AddWithValue("@id", ticketId);
+                    update.Parameters.AddWithValue("@price", price);
+                    update.Parameters.AddWithValue(
+                        "@exitTime", paymentTime.ToString(
+                            "yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture));
                     if (update.ExecuteNonQuery() != 1)
                         throw new InvalidOperationException("Could not mark ticket as paid.");
                 }
@@ -927,5 +1073,3 @@ namespace ParkingGarage.DBconnector
         }
     }
 }
-
-
