@@ -1,3 +1,4 @@
+
 using System;
 using System.Drawing;
 using System.Windows.Forms;
@@ -6,87 +7,209 @@ using ParkingGarage.Entity;
 
 namespace ParkingGarage.Boundary
 {
-    // Optional UI boundary: use this only if your team has not already built LoginForm.
     public sealed class LoginForm : Form
     {
         private readonly LoginControl control;
         private readonly Action<Account> onAuthenticated;
+
         private readonly TextBox usernameBox;
         private readonly TextBox passwordBox;
         private readonly Label feedbackLabel;
 
-        public LoginForm(LoginControl control, string selectedRole,
+        public LoginForm(
+            LoginControl control,
+            string selectedRole,
             Action<Account> onAuthenticated)
         {
-            this.control = control ?? throw new ArgumentNullException(nameof(control));
-            if (selectedRole != "Customer" && selectedRole != "Employee")
-                throw new ArgumentException("Unknown user type.", nameof(selectedRole));
+            this.control = control ??
+                throw new ArgumentNullException(nameof(control));
+
+            if (selectedRole != "Customer" &&
+                selectedRole != "Employee")
+            {
+                throw new ArgumentException(
+                    "Unknown user type.",
+                    nameof(selectedRole));
+            }
+
             this.onAuthenticated = onAuthenticated;
 
+            // Window configuration
             Text = "On-yeka Parking Spot - Login";
-            StartPosition = FormStartPosition.CenterParent;
-            ClientSize = new Size(390, 270);
+            StartPosition = FormStartPosition.CenterScreen;
+            ClientSize = new Size(460, 430);
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MaximizeBox = false;
             MinimizeBox = false;
             ShowInTaskbar = false;
 
+            AutoScaleMode = AutoScaleMode.Dpi;
+
+            BackColor = Color.White;
+            ForeColor = Color.Black;
+            Font = new Font("Segoe UI", 11);
+
+            // Main layout
             TableLayoutPanel layout = new TableLayoutPanel
             {
                 Dock = DockStyle.Fill,
-                Padding = new Padding(22),
                 ColumnCount = 1,
-                RowCount = 6
+                RowCount = 7,
+                Padding = new Padding(28, 24, 28, 24),
+                BackColor = Color.White
             };
-            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 36));
-            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 48));
-            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 48));
-            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 40));
-            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 36));
-            layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
 
-            layout.Controls.Add(new Label
+            layout.ColumnStyles.Add(
+                new ColumnStyle(SizeType.Percent, 100));
+
+            layout.RowStyles.Add(
+                new RowStyle(SizeType.Absolute, 76));
+
+            layout.RowStyles.Add(
+                new RowStyle(SizeType.Absolute, 26));
+
+            layout.RowStyles.Add(
+                new RowStyle(SizeType.Absolute, 54));
+
+            layout.RowStyles.Add(
+                new RowStyle(SizeType.Absolute, 26));
+
+            layout.RowStyles.Add(
+                new RowStyle(SizeType.Absolute, 54));
+
+            layout.RowStyles.Add(
+                new RowStyle(SizeType.Absolute, 58));
+
+            layout.RowStyles.Add(
+                new RowStyle(SizeType.Percent, 100));
+
+            // Login heading
+            Label heading = new Label
             {
-                Text = selectedRole + " login", Dock = DockStyle.Fill,
-                Font = new Font(Font.FontFamily, 15, FontStyle.Bold)
-            });
+                Text = selectedRole + " Login",
+                Dock = DockStyle.Fill,
+                TextAlign = ContentAlignment.MiddleLeft,
+                Font = new Font(
+                    "Segoe UI", 22, FontStyle.Bold),
+                Margin = Padding.Empty
+            };
 
-            usernameBox = new TextBox { PlaceholderText = "Username", Dock = DockStyle.Fill, MaxLength = 50 };
-            passwordBox = new TextBox { PlaceholderText = "Password", Dock = DockStyle.Fill,
-                UseSystemPasswordChar = true, MaxLength = 128 };
-            layout.Controls.Add(usernameBox);
-            layout.Controls.Add(passwordBox);
+            layout.Controls.Add(heading, 0, 0);
 
-            Button submit = new Button { Text = "Sign in", Dock = DockStyle.Fill };
+            // Username label
+            Label usernameLabel = new Label
+            {
+                Text = "Username",
+                Dock = DockStyle.Fill,
+                TextAlign = ContentAlignment.MiddleLeft,
+                Margin = Padding.Empty
+            };
+
+            layout.Controls.Add(usernameLabel, 0, 1);
+
+            // Username field
+            usernameBox = new TextBox
+            {
+                PlaceholderText = "Enter username",
+                Dock = DockStyle.Top,
+                Font = new Font("Segoe UI", 12),
+                MaxLength = 50,
+                Margin = new Padding(0, 7, 0, 0)
+            };
+
+            layout.Controls.Add(usernameBox, 0, 2);
+
+            // Password label
+            Label passwordLabel = new Label
+            {
+                Text = "Password",
+                Dock = DockStyle.Fill,
+                TextAlign = ContentAlignment.MiddleLeft,
+                Margin = Padding.Empty
+            };
+
+            layout.Controls.Add(passwordLabel, 0, 3);
+
+            // Password field
+            passwordBox = new TextBox
+            {
+                PlaceholderText = "Enter password",
+                Dock = DockStyle.Top,
+                Font = new Font("Segoe UI", 12),
+                UseSystemPasswordChar = true,
+                MaxLength = 128,
+                Margin = new Padding(0, 7, 0, 0)
+            };
+
+            layout.Controls.Add(passwordBox, 0, 4);
+
+            // Sign-in button
+            Button submit = new Button
+            {
+                Text = "Sign In",
+                Dock = DockStyle.Fill,
+                Font = new Font(
+                    "Segoe UI", 12, FontStyle.Bold),
+                BackColor = Color.FromArgb(35, 95, 175),
+                ForeColor = Color.White,
+                FlatStyle = FlatStyle.Flat,
+                Margin = new Padding(0, 10, 0, 4)
+            };
+
+            submit.FlatAppearance.BorderSize = 0;
+
             submit.Click += (_, _) => AttemptLogin();
-            layout.Controls.Add(submit);
+
+            layout.Controls.Add(submit, 0, 5);
+
             AcceptButton = submit;
 
-            feedbackLabel = new Label { Dock = DockStyle.Fill, ForeColor = Color.Firebrick, AutoSize = true };
-            layout.Controls.Add(feedbackLabel);
+            // Feedback message
+            feedbackLabel = new Label
+            {
+                Dock = DockStyle.Fill,
+                ForeColor = Color.Firebrick,
+                TextAlign = ContentAlignment.TopCenter,
+                Font = new Font("Segoe UI", 10),
+                Margin = new Padding(0, 14, 0, 0)
+            };
+
+            layout.Controls.Add(feedbackLabel, 0, 6);
+
             Controls.Add(layout);
+
+            Shown += (_, _) => usernameBox.Focus();
         }
 
         private void AttemptLogin()
         {
+            feedbackLabel.Text = "";
+
             try
             {
-                if (!control.login(usernameBox.Text, passwordBox.Text))
+                if (!control.login(
+                    usernameBox.Text,
+                    passwordBox.Text))
                 {
-                    feedbackLabel.Text = "Incorrect username or password.";
+                    feedbackLabel.Text =
+                        "Incorrect username or password.";
+
                     passwordBox.Clear();
+                    passwordBox.Focus();
                     return;
                 }
 
-                // Stored account role is authoritative, not the startup selection.
-                // The caller chooses CustomerMenu or EmployeeMenu using GetRole().
+                // The stored account role determines
+                // which menu Program.cs opens.
                 onAuthenticated?.Invoke(control.CurrentAccount);
+
                 DialogResult = DialogResult.OK;
                 Close();
             }
             catch (System.Data.SQLite.SQLiteException)
             {
-                feedbackLabel.Text = "Local database unavailable. Please try again.";
+                feedbackLabel.Text =
+                    "Local database unavailable. Please try again.";
             }
         }
     }

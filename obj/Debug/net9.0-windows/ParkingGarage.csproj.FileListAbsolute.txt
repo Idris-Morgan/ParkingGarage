@@ -7,3 +7,16 @@ C:\Users\gdort\ParkingGarage\obj\Debug\net9.0-windows\ParkingGarage.sourcelink.j
 C:\Users\gdort\ParkingGarage\obj\Debug\net9.0-windows\ParkingGarage.dll
 C:\Users\gdort\ParkingGarage\obj\Debug\net9.0-windows\refint\ParkingGarage.dll
 C:\Users\gdort\ParkingGarage\obj\Debug\net9.0-windows\ParkingGarage.pdb
+C:\Users\gdort\ParkingGarage\bin\Debug\net9.0-windows\ParkingGarage.exe
+C:\Users\gdort\ParkingGarage\bin\Debug\net9.0-windows\ParkingGarage.deps.json
+C:\Users\gdort\ParkingGarage\bin\Debug\net9.0-windows\ParkingGarage.runtimeconfig.json
+C:\Users\gdort\ParkingGarage\bin\Debug\net9.0-windows\ParkingGarage.dll
+C:\Users\gdort\ParkingGarage\bin\Debug\net9.0-windows\ParkingGarage.pdb
+C:\Users\gdort\ParkingGarage\bin\Debug\net9.0-windows\System.Data.SQLite.dll
+C:\Users\gdort\ParkingGarage\bin\Debug\net9.0-windows\runtimes\linux-x64\native\SQLite.Interop.dll
+C:\Users\gdort\ParkingGarage\bin\Debug\net9.0-windows\runtimes\osx-x64\native\SQLite.Interop.dll
+C:\Users\gdort\ParkingGarage\bin\Debug\net9.0-windows\runtimes\win-x64\native\SQLite.Interop.dll
+C:\Users\gdort\ParkingGarage\bin\Debug\net9.0-windows\runtimes\win-x86\native\SQLite.Interop.dll
+C:\Users\gdort\ParkingGarage\obj\Debug\net9.0-windows\ParkingG.FF8D3B12.Up2Date
+C:\Users\gdort\ParkingGarage\obj\Debug\net9.0-windows\ParkingGarage.genruntimeconfig.cache
+C:\Users\gdort\ParkingGarage\obj\Debug\net9.0-windows\ref\ParkingGarage.dll
