@@ -1,11 +1,10 @@
 {
   "ExpandedNodes": [
     "",
-    "\\bin",
     "\\Boundary",
     "\\Control",
-    "\\DBconnector",
-    "\\Entity"
+    "\\DBconnector"
   ],
+  "SelectedNode": "\\Boundary\\CustomerMenu.cs",
   "PreviewInSolutionExplorer": false
 }
