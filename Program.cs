@@ -15,9 +15,18 @@ namespace ParkingGarage
         {
             ApplicationConfiguration.Initialize();
 
-            // Connect startup to the database and authentication.
+            // Initialize the database and connect authentication.
             StartupControl control = new StartupControl(
-                initializeDatabase: DBConnector.InitializeDB,
+                initializeDatabase: () =>
+                {
+                    // Create the required database tables.
+                    DBConnector.InitializeDB();
+
+#if DEBUG
+                    // Create test accounts during development.
+                    SeedDemoAccounts();
+#endif
+                },
                 openLogin: OpenLogin
             );
 
@@ -28,9 +37,10 @@ namespace ParkingGarage
             }
         }
 
-        // Open authentication form
+        // Open authentication form.
         private static void OpenLogin(
-            IWin32Window owner, string selectedRole)
+            IWin32Window owner,
+            string selectedRole)
         {
             LoginControl loginControl = new LoginControl();
 
@@ -48,49 +58,52 @@ namespace ParkingGarage
             if (account == null)
                 return;
 
-            // Open the appropriate landing page
-            // based on the authenticated account's role.
+            // Open the appropriate landing page based
+            // on the authenticated account's role.
             try
             {
-                
-            if (account.GetRole() == "Customer")
-            
-            {
-                // Open the customer menu using the
-                // existing authenticated login session.
-                using (CustomerMenu menu = new CustomerMenu(loginControl))
+                if (account.GetRole() == "Customer")
                 {
-                    menu.ShowDialog(owner);
-                }
-            }
-
-                
-                else if (account.GetRole() == "Employee")
-                {
-                    // Create the ticket-editing controller using
-                    // // the existing authenticated login session.
-                    EditControl editControl = new EditControl(loginControl);
-                    // Define the logout action.
-                    Action logout = () =>
-                    {
-                        if (loginControl.CurrentAccount != null)
-                        {
-                            LogoutControl logoutControl = new LogoutControl(loginControl);
-                            logoutControl.logout(loginControl.CurrentAccount.GetUsername());
-                        }
-                    };
-                    
-                    // Open the employee menu.
-                    using (EmployeeMenu menu = new EmployeeMenu(editControl, logout))
+                    // Customer landing page.
+                    using (CustomerMenu menu =
+                        new CustomerMenu(loginControl))
                     {
                         menu.ShowDialog(owner);
                     }
                 }
+                else if (account.GetRole() == "Employee")
+                {
+                    // Create the ticket-editing controller.
+                    EditControl editControl =
+                        new EditControl(loginControl);
 
+                    // Define the employee logout action.
+                    Action logout = () =>
+                    {
+                        Account currentAccount =
+                            loginControl.CurrentAccount;
+
+                        if (currentAccount != null)
+                        {
+                            LogoutControl logoutControl =
+                                new LogoutControl(loginControl);
+
+                            logoutControl.logout(
+                                currentAccount.GetUsername());
+                        }
+                    };
+
+                    // Open the employee landing page.
+                    using (EmployeeMenu menu =
+                        new EmployeeMenu(editControl, logout))
+                    {
+                        menu.ShowDialog(owner);
+                    }
+                }
             }
             finally
             {
-                // Record logout if the menu was closed
+                // Record logout when a menu closes
                 // without explicitly logging out.
                 if (loginControl.CurrentAccount != null)
                 {
@@ -101,19 +114,31 @@ namespace ParkingGarage
 
                         logoutControl.logout(
                             loginControl.CurrentAccount.GetUsername());
-
-                        MessageBox.Show(
-                            "Successfully logged out.",
-                            "Logout",
-                            MessageBoxButtons.OK,
-                            MessageBoxIcon.Information);
                     }
                     catch (Exception)
                     {
+                        // Clear local authentication if
+                        // logout logging fails.
+                        string sessionToken =
+                            loginControl.GetCurrentSessionToken();
+
+                        if (!string.IsNullOrWhiteSpace(sessionToken))
+                        {
+                            try
+                            {
+                                DBConnector.RevokeSession(sessionToken);
+                            }
+                            catch (Exception)
+                            {
+                                // Revocation could not be confirmed.
+                            }
+                        }
+
                         loginControl.ClearSession();
 
                         MessageBox.Show(
-                            "Session ended, but logout could not be recorded.",
+                            "Session ended locally, but logout " +
+                            "could not be fully recorded or revoked.",
                             "Logout Error",
                             MessageBoxButtons.OK,
                             MessageBoxIcon.Error);
@@ -121,5 +146,35 @@ namespace ParkingGarage
                 }
             }
         }
+
+#if DEBUG
+        // Create development accounts when they do not exist.
+        private static void SeedDemoAccounts()
+        {
+            // Customer account.
+            if (DBConnector.getUser("demo_customer") == null)
+            {
+                DBConnector.createAccount(
+                    "demo_customer",
+                    "Demo Customer",
+                    PasswordHasher.HashPassword(
+                        "Customer#2026!"),
+                    "Customer"
+                );
+            }
+
+            // Employee account.
+            if (DBConnector.getUser("demo_employee") == null)
+            {
+                DBConnector.createAccount(
+                    "demo_employee",
+                    "Demo Employee",
+                    PasswordHasher.HashPassword(
+                        "Employee#2026!"),
+                    "Employee"
+                );
+            }
+        }
+#endif
     }
 }
