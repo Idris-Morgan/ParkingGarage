@@ -1,4 +1,3 @@
-
 using System;
 using System.Data.Common;
 using System.Globalization;
@@ -11,27 +10,24 @@ namespace ParkingGarage.Control
     public sealed class EditControl
     {
         internal const int MaxReasonLength = 500;
-
         private readonly LoginControl loginControl;
 
         public EditControl(LoginControl loginControl)
         {
             this.loginControl = loginControl
-                ?? throw new ArgumentNullException(
-                    nameof(loginControl));
+                ?? throw new ArgumentNullException(nameof(loginControl));
         }
 
-        // Retrieve outstanding customer tickets.
+        // Retrieve outstanding tickets using the employee's active session token.
         public IReadOnlyList<Ticket> GetOutstandingTickets()
         {
-            Account account = RequireEmployee();
-
+            RequireEmployee();
             return DBConnector
-                .getTickets(account.GetUsername())
+                .getTickets(loginControl.GetCurrentSessionToken())
                 .GetTickets();
         }
 
-        // Validate and submit the ticket modification.
+        // Returns an error message on failure, or null after saving.
         public string Submit(Ticket ticket, string price, string reason)
         {
             ArgumentNullException.ThrowIfNull(ticket);
@@ -43,13 +39,9 @@ namespace ParkingGarage.Control
                 NumberStyles.AllowLeadingWhite |
                 NumberStyles.AllowTrailingWhite;
 
-            if (!decimal.TryParse(
-                    price,
-                    priceFormat,
-                    CultureInfo.CurrentCulture,
-                    out decimal amount)
-                || amount < 0
-                || amount != decimal.Round(amount, 2))
+            if (!decimal.TryParse(price, priceFormat,
+                CultureInfo.CurrentCulture, out decimal amount) ||
+                amount < 0 || amount != decimal.Round(amount, 2))
             {
                 return "Enter a nonnegative price with at most two decimal places.";
             }
@@ -62,7 +54,19 @@ namespace ParkingGarage.Control
 
             try
             {
-                DBConnector.update(new Ticket(ticket.GetTicketid(),ticket.GetName(),ticket.GetEntry(),ticket.GetExit(),(double)amount, ticket.GetStatus()), reason, sessionToken);
+                RequireEmployee();
+                Ticket changed = new Ticket(
+                    ticket.GetTicketid(),
+                    ticket.GetName(),
+                    ticket.GetEntry(),
+                    ticket.GetExit(),
+                    (double)amount,
+                    ticket.GetStatus());
+
+                DBConnector.update(
+                    changed,
+                    reason.Trim(),
+                    loginControl.GetCurrentSessionToken());
                 return null;
             }
             catch (UnauthorizedAccessException)
@@ -79,15 +83,11 @@ namespace ParkingGarage.Control
             }
         }
 
-        // Verify employee authorization.
         private Account RequireEmployee()
         {
             if (!loginControl.HasActiveSession("Employee"))
-            {
                 throw new UnauthorizedAccessException(
                     "An authenticated employee session is required.");
-            }
-
             return loginControl.CurrentAccount;
         }
     }

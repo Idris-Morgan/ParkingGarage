@@ -9,57 +9,98 @@ namespace ParkingGarage.Control
     public class LoginControl
     {
         private Account currentAccount;
-        private string currentSessionTOken;
+        private string currentSessionToken;
 
-
-
-        // The UI uses this to select CustomerMenu or EmployeeMenu.
+        // Current authenticated account
         public Account CurrentAccount
         {
             get { return currentAccount; }
         }
+
+        // Get the current session token
         public string GetCurrentSessionToken()
         {
-            return currentSessionTOken
+            return currentSessionToken;
+        }
+
+        // Check whether an active session exists
+        // for the specified account role.
+        public bool HasActiveSession(string requiredRole)
+        {
+            if (currentAccount == null ||
+                string.IsNullOrWhiteSpace(currentSessionToken))
+            {
+                return false;
+            }
+
+            if (!string.Equals(
+                currentAccount.GetRole(),
+                requiredRole,
+                StringComparison.Ordinal))
+            {
+                return false;
+            }
+
+            return DBConnector.ValidateSession(
+                currentSessionToken);
         }
 
         // login(string, string): bool
         public bool login(string username, string password)
         {
-           if(currentSessionTOken != null)
-                return false;
-            CurrentAccount = null;
-            username =(username ?? "").Trim();
-
-            if(!validateInput(username, password))
+            // Prevent logging in again while a valid
+            // authenticated session is active.
+            if (currentAccount != null &&
+                !string.IsNullOrWhiteSpace(currentSessionToken) &&
+                DBConnector.ValidateSession(currentSessionToken))
             {
-                DBConnector.saveFailedLogin(username, password);
                 return false;
             }
-            Account account = DBConnector.getUser(username);
 
-            if (!authenticate(password, account)) {
+            // Clear any previous inactive session.
+            ClearSession();
+
+            username = (username ?? "").Trim();
+
+            // Validate username and password input.
+            if (!validateInput(username, password))
+            {
                 DBConnector.saveFailedLogin(username);
                 return false;
-            
             }
-            string newSessionToken = DBConnector.CreateSession(account.GetAccountid());
+
+            // Retrieve account from the database.
+            Account account = DBConnector.getUser(username);
+
+            // Verify the password.
+            if (!authenticate(password, account))
+            {
+                DBConnector.saveFailedLogin(username);
+                return false;
+            }
+
+            // Create a new session for the account.
+            string newSessionToken =
+                DBConnector.CreateSession(
+                    account.GetAccountid());
 
             try
             {
+                // Record successful login.
                 DBConnector.saveLogin(account.GetUsername());
             }
             catch
             {
+                // Revoke the token if login logging fails.
                 DBConnector.RevokeSession(newSessionToken);
                 throw;
             }
-            currentSessionTOken = newSessionToken;
 
+            // Store the authenticated session.
             currentAccount = account;
+            currentSessionToken = newSessionToken;
 
             return true;
-
         }
 
         // validateInput(string, string): bool
@@ -74,91 +115,106 @@ namespace ParkingGarage.Control
         // authenticate(string, Account): bool
         public bool authenticate(string password, Account account)
         {
-            if (account == null || string.IsNullOrEmpty(password))
+            if (account == null ||
+                string.IsNullOrEmpty(password))
+            {
                 return false;
+            }
 
             return PasswordHasher.VerifyPassword(
-                password, account.GetPasswordHash());
+                password,
+                account.GetPasswordHash());
         }
 
-        // Clear the authenticated user's session after logout.
-        // Called by LogoutControl.endSession().
+        // Clear the local authenticated session.
+        // Database token revocation is handled by LogoutControl.
         public void ClearSession()
         {
-            currentSessionTOken = null;
+            currentSessionToken = null;
             currentAccount = null;
         }
     }
 
-    // Supporting helper: the RAD requires password hashes, not plaintext.
+    // Supporting helper for password hashing.
     public static class PasswordHasher
     {
         private const int Iterations = 150000;
 
+        // Hash a password using PBKDF2-SHA256.
         public static string HashPassword(string password)
         {
-            if (string.IsNullOrEmpty(password) || password.Length > 128)
+            if (string.IsNullOrEmpty(password) ||
+                password.Length > 128)
+            {
                 throw new ArgumentException(
                     "Password must contain 1 to 128 characters.");
-
-            byte[] salt = new byte[16];
-
-            using (RandomNumberGenerator rng = RandomNumberGenerator.Create())
-            {
-                rng.GetBytes(salt);
             }
 
-            using (Rfc2898DeriveBytes pbkdf2 = new Rfc2898DeriveBytes(
-                password, salt, Iterations, HashAlgorithmName.SHA256))
-            {
-                byte[] hash = pbkdf2.GetBytes(32);
+            byte[] salt = RandomNumberGenerator.GetBytes(16);
 
-                return "PBKDF2-SHA256$" + Iterations + "$" +
-                    Convert.ToBase64String(salt) + "$" +
-                    Convert.ToBase64String(hash);
-            }
+            byte[] hash = Rfc2898DeriveBytes.Pbkdf2(
+                password,
+                salt,
+                Iterations,
+                HashAlgorithmName.SHA256,
+                32);
+
+            return "PBKDF2-SHA256$" +
+                Iterations + "$" +
+                Convert.ToBase64String(salt) + "$" +
+                Convert.ToBase64String(hash);
         }
 
-        public static bool VerifyPassword(string password, string storedHash)
+        // Verify a password against the stored hash.
+        public static bool VerifyPassword(
+            string password,
+            string storedHash)
         {
             if (string.IsNullOrEmpty(password) ||
                 string.IsNullOrEmpty(storedHash))
+            {
                 return false;
+            }
 
             try
             {
                 string[] parts = storedHash.Split('$');
 
-                if (parts.Length != 4 || parts[0] != "PBKDF2-SHA256")
+                if (parts.Length != 4 ||
+                    parts[0] != "PBKDF2-SHA256")
+                {
                     return false;
+                }
 
-                int iterations;
-
-                if (!int.TryParse(parts[1], out iterations) ||
+                if (!int.TryParse(parts[1], out int iterations) ||
                     iterations < 10000 ||
                     iterations > 1000000)
-                    return false;
-
-                byte[] salt = Convert.FromBase64String(parts[2]);
-                byte[] expected = Convert.FromBase64String(parts[3]);
-
-                if (salt.Length != 16 || expected.Length != 32)
-                    return false;
-
-                using (Rfc2898DeriveBytes pbkdf2 = new Rfc2898DeriveBytes(
-                    password, salt, iterations, HashAlgorithmName.SHA256))
                 {
-                    byte[] actual = pbkdf2.GetBytes(32);
-
-                    int difference = 0;
-
-                    for (int i = 0; i < expected.Length; i++)
-                    {
-                        difference |= actual[i] ^ expected[i];
-                    }
-
-                    return difference == 0;
+                    return false;
                 }
+
+                byte[] salt =
+                    Convert.FromBase64String(parts[2]);
+
+                byte[] expected =
+                    Convert.FromBase64String(parts[3]);
+
+                if (salt.Length != 16 ||
+                    expected.Length != 32)
+                {
+                    return false;
+                }
+
+                byte[] actual = Rfc2898DeriveBytes.Pbkdf2(
+                    password,
+                    salt,
+                    iterations,
+                    HashAlgorithmName.SHA256,
+                    32);
+
+                return CryptographicOperations.FixedTimeEquals(
+                    actual,
+                    expected);
             }
             catch (FormatException)
             {

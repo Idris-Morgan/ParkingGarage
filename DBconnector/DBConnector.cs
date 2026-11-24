@@ -448,7 +448,7 @@ namespace ParkingGarage.DBconnector
           INNER JOIN ACCOUNT A
               ON A.ID = T.ACCOUNT_ID
           INNER JOIN USERSESSION S
-              ON S.ACCOUNT_ID = A.ID
+              ON S.TOKEN_HASH = @tokenHash
           INNER JOIN ACCOUNT U
               ON U.ID = S.ACCOUNT_ID
           WHERE T.TICID = @id
@@ -499,7 +499,7 @@ namespace ParkingGarage.DBconnector
         INNER JOIN ACCOUNT A
             ON A.ID = T.ACCOUNT_ID
         INNER JOIN USERSESSION S
-            ON S.ACCOUNT_ID = A.ID
+            ON S.TOKEN_HASH = @tokenHash
         INNER JOIN ACCOUNT U
             ON U.ID = S.ACCOUNT_ID
         WHERE S.TOKEN_HASH = @tokenHash
@@ -552,14 +552,15 @@ namespace ParkingGarage.DBconnector
         // PAYMENT METHODS
         // --------------------------------------------------
 
-        // Save Payment.
+        // Save Payment. Only the customer who owns the selected ticket may pay.
         public static void save(Payment payment, int ticketId, string sessionToken)
         {
             if (payment == null)
                 throw new ArgumentNullException(nameof(payment));
-
             if (ticketId <= 0)
                 throw new ArgumentException("Invalid ticket ID.");
+            if (string.IsNullOrWhiteSpace(sessionToken))
+                throw new UnauthorizedAccessException("An active customer session is required.");
 
             if (double.IsNaN(payment.getTotal()) ||
                 double.IsInfinity(payment.getTotal()) ||
@@ -568,101 +569,72 @@ namespace ParkingGarage.DBconnector
                 double.IsInfinity(payment.getHours()) ||
                 payment.getHours() <= 0)
             {
-                throw new ArgumentException(
-                    "Invalid payment amount or parking hours.");
+                throw new ArgumentException("Invalid payment amount or parking hours.");
             }
 
+            string tokenHash = HashSessionToken(sessionToken);
 
             using (SQLiteConnection connection = OpenConnection())
-            using (SQLiteTransaction transaction =
-                connection.BeginTransaction())
+            using (SQLiteTransaction transaction = connection.BeginTransaction())
             {
                 double price;
 
                 using (SQLiteCommand find = new SQLiteCommand(
-                    @"SELECT PRICE
+                    @"SELECT T.PRICE
                       FROM TICKET T
                       INNER JOIN USERSESSION S
-                        ON T.ACCOUNT_ID = S.ACCOUNT_ID
+                          ON S.ACCOUNT_ID = T.ACCOUNT_ID
                       INNER JOIN ACCOUNT A
+                          ON A.ID = S.ACCOUNT_ID
                       WHERE T.TICID = @id
-                      AND S.TOKEN_HASH = @tokenHash
-                      AND S.IS_REVOKED = 0
-                      AND S.EXPIRES_AT > @now
-                      AND A.ROKE = 'Customer'
-                      AND T.STATUS COLLATE NOCASE <> 'Paid';",
+                        AND S.TOKEN_HASH = @tokenHash
+                        AND S.IS_REVOKED = 0
+                        AND S.EXPIRES_AT > @now
+                        AND A.ROLE = 'Customer'
+                        AND T.STATUS COLLATE NOCASE <> 'Paid';",
                     connection, transaction))
                 {
                     find.Parameters.AddWithValue("@id", ticketId);
                     find.Parameters.AddWithValue("@tokenHash", tokenHash);
-                    find.Parameters.AddWithValue("@now", DateTime.UtcNow.ToString("0"));
+                    find.Parameters.AddWithValue("@now", DateTime.UtcNow.ToString("O"));
 
                     object result = find.ExecuteScalar();
-
                     if (result == null || result == DBNull.Value)
-                    {
                         throw new InvalidOperationException(
-                            "Ticket not found or already paid.");
-                    }
+                            "Ticket not found, already paid, or not owned by this customer.");
 
                     price = Convert.ToDouble(result);
                 }
 
-                if (Math.Round(payment.getTotal(), 2) !=
-                    Math.Round(price, 2))
-                {
-                    throw new InvalidOperationException(
-                        "Payment does not match ticket balance.");
-                }
-                if (string.IsNullOrWhiteSPace(sessionToken))
-                    throw new unautherizedAccessException(
-                        "An active customer session is required");
-                string tokenHash = HashSessionToken(sessionToken);
+                if (Math.Round(payment.getTotal(), 2, MidpointRounding.AwayFromZero) !=
+                    Math.Round(price, 2, MidpointRounding.AwayFromZero))
+                    throw new InvalidOperationException("Payment does not match ticket balance.");
 
                 using (SQLiteCommand insert = new SQLiteCommand(
                     @"INSERT INTO PAYMENT
                       (TICKID, TOTAL, OPTION, WALLET, PHONE, HOURS)
                       VALUES
-                      (@ticket, @total, @option, @wallet,
-                       @phone, @hours);",
+                      (@ticket, @total, @option, @wallet, @phone, @hours);",
                     connection, transaction))
                 {
-                    insert.Parameters.AddWithValue(
-                        "@ticket", ticketId);
-
-                    insert.Parameters.AddWithValue(
-                        "@total", payment.getTotal());
-
-                    insert.Parameters.AddWithValue(
-                        "@option", payment.getOption());
-
-                    insert.Parameters.AddWithValue(
-                        "@wallet", payment.getWallet());
-
-                    insert.Parameters.AddWithValue(
-                        "@phone", payment.getPhone());
-
-                    insert.Parameters.AddWithValue(
-                        "@hours", payment.getHours());
-
+                    insert.Parameters.AddWithValue("@ticket", ticketId);
+                    insert.Parameters.AddWithValue("@total", payment.getTotal());
+                    insert.Parameters.AddWithValue("@option", payment.getOption());
+                    insert.Parameters.AddWithValue("@wallet", payment.getWallet());
+                    insert.Parameters.AddWithValue("@phone", payment.getPhone());
+                    insert.Parameters.AddWithValue("@hours", payment.getHours());
                     insert.ExecuteNonQuery();
                 }
 
                 using (SQLiteCommand update = new SQLiteCommand(
-                    @"UPDATE TICKET
-                      SET STATUS = 'Paid'
+                    @"UPDATE TICKET SET STATUS = 'Paid'
                       WHERE TICID = @id
-                      AND STATUS COLLATE NOCASE <> 'Paid';",
+                        AND STATUS COLLATE NOCASE <> 'Paid';",
                     connection, transaction))
                 {
-                    update.Parameters.AddWithValue(
-                        "@id", ticketId);
-
+                    update.Parameters.AddWithValue("@id", ticketId);
                     if (update.ExecuteNonQuery() != 1)
-                    {
-                        throw new InvalidOperationException(
-                            "Could not mark ticket as paid.");
-                    }
+                        throw new InvalidOperationException("Could not mark ticket as paid.");
                 }
 
                 transaction.Commit();
@@ -680,7 +652,7 @@ namespace ParkingGarage.DBconnector
             string sessionToken)
         {
             if (string.IsNullOrWhiteSpace(sessionToken))
-                throw new UnaurthorizedAccessException("An active employee session is required.");
+                throw new UnauthorizedAccessException("An active employee session is required.");
             string tokenHash = HashSessionToken(sessionToken);
             if (ticket == null)
                 throw new ArgumentNullException(nameof(ticket));
@@ -716,7 +688,7 @@ namespace ParkingGarage.DBconnector
                     findEmployee.Parameters.AddWithValue(
                         "@tokenHash", tokenHash);
                     findEmployee.Parameters.AddWithValue(
-                        "now", DataTime.UtcNow.ToString("0"));
+                        "@now", DateTime.UtcNow.ToString("O"));
 
 
                     object result = findEmployee.ExecuteScalar();
