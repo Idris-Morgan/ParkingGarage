@@ -8,14 +8,14 @@ namespace ParkingGarage.Control
     public sealed class EditControl
     {
         internal const int MaxReasonLength = 500;
-        private readonly DBConnector database;
+        private readonly LoginControl loginControl;
 
-        public EditControl(DBConnector database)
+        public EditControl(LoginControl loginControl)
         {
-            this.database = database ?? throw new ArgumentNullException(nameof(database));
+            this.loginControl = loginControl ?? throw new ArgumentNullException(nameof(database));
         }
 
-        public IReadOnlyList<Ticket> GetOutstandingTickets() => database.GetOutstandingTickets();
+        public IReadOnlyList<Ticket> GetOutstandingTickets() => DBConnector.getTickets(loginControl.CurrentAccount.GetUsername()).GetTickets();
 
         // Returns an error message on failure, or null once the price change is saved.
         public string Submit(Ticket ticket, string price, string reason)
@@ -36,13 +36,16 @@ namespace ParkingGarage.Control
             // The RAD ticket schema stores the updated price and has no field for the reason.
             try
             {
-                return database.TryUpdateOutstandingTicketPrice(ticket, amount)
-                    ? null
-                    : "This ticket changed or is no longer outstanding. Close this form and select it again.";
+                DBConnector.update(new Ticket(ticket.GetTicketid(),ticket.GetName(),ticket.GetEntry(),ticket.GetExit(),(double)amount, ticket.GetStatus())), reason, loginControl.CurrentAccount.GetUsername());
+                return null
             }
             catch (DbException)
             {
                 return "The price could not be saved. Try again.";
+            }
+            catch (InvalidOperationException)
+            {
+                return "This ticket changed or is no longer outstanding. Close this form and select it again."
             }
         }
     }

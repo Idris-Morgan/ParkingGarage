@@ -9,7 +9,7 @@ namespace ParkingGarage.Entity
         private string option;
         private string wallet;
         private string phone;
-        private double parkingHours;
+        private double hours;
 
         // Constructor
         public Payment(double total, string option,
@@ -48,9 +48,8 @@ namespace ParkingGarage.Entity
 
         public void setOption(string option)
         {
-            if (option != "debit" &&
-                option != "credit" &&
-                option != "applepay")
+            if (option != "mobilewallet" &&
+                option != "applepay" 
             {
                 throw new ArgumentException(
                     "Must enter a valid payment method.");
