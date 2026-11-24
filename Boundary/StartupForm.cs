@@ -28,7 +28,7 @@ namespace ParkingGarage.Boundary
             this.demo = demo;
 
             // Window settings
-            Text = "On-yeka Parking Spot | STARTUP FIX";
+            Text = "On-yeka Parking Spot";
             StartPosition = FormStartPosition.CenterScreen;
 
             AutoScaleMode = AutoScaleMode.Font;
