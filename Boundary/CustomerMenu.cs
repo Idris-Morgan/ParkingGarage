@@ -18,7 +18,7 @@ namespace ParkingGarage.Boundary
 
         private Ticket selectedTicket;
 
-        // Event used to request payment for a selected ticket.
+        // Request payment for a selected ticket.
         public event Action<int> PayTicketRequested;
 
         public CustomerMenu(LoginControl loginControl)
@@ -32,88 +32,209 @@ namespace ParkingGarage.Boundary
                     "An authenticated customer session is required.");
             }
 
-            // Form settings
+            // Window settings
             Text = "On-yeka Parking Spot - Customer Menu";
-            Size = new Size(650, 650);
-            MinimumSize = new Size(550, 450);
-            StartPosition = FormStartPosition.CenterScreen;
-            BackColor = Color.White;
+            StartPosition = FormStartPosition.CenterParent;
 
-            // Header
-            Panel header = new Panel
+            AutoScaleMode = AutoScaleMode.None;
+
+            Font = new Font(
+                "Segoe UI", 16,
+                FontStyle.Regular,
+                GraphicsUnit.Pixel);
+
+            ClientSize = new Size(720, 650);
+            MinimumSize = new Size(600, 480);
+
+            BackColor = Color.White;
+            ForeColor = Color.FromArgb(18, 42, 72);
+
+            // --------------------------------------------------
+            // HEADER
+            // --------------------------------------------------
+
+            TableLayoutPanel header = new TableLayoutPanel
             {
                 Dock = DockStyle.Top,
-                Height = 65,
-                BackColor = Color.White,
-                Padding = new Padding(15)
+                Height = 88,
+                ColumnCount = 2,
+                RowCount = 1,
+
+                Padding = new Padding(22, 12, 22, 12),
+                Margin = Padding.Empty,
+                BackColor = Color.White
             };
 
+            header.ColumnStyles.Add(
+                new ColumnStyle(SizeType.Percent, 100));
+
+            header.ColumnStyles.Add(
+                new ColumnStyle(SizeType.Absolute, 118));
+
+            header.RowStyles.Add(
+                new RowStyle(SizeType.Percent, 100));
+
+            // Application title
             Label title = new Label
             {
                 Text = "On-yeka Parking Spot",
+
                 Font = new Font(
-                    "Arial", 17, FontStyle.Bold),
-                AutoSize = true,
-                Location = new Point(15, 18)
+                    "Segoe UI", 28,
+                    FontStyle.Bold,
+                    GraphicsUnit.Pixel),
+
+                Dock = DockStyle.Fill,
+                AutoSize = false,
+                AutoEllipsis = false,
+                UseCompatibleTextRendering = false,
+
+                TextAlign = ContentAlignment.MiddleLeft,
+                Margin = Padding.Empty,
+                Padding = new Padding(0, 4, 0, 7),
+
+                ForeColor = Color.FromArgb(18, 42, 72)
             };
 
+            header.Controls.Add(title, 0, 0);
+
+            // Logout button
             Button logoutButton = new Button
             {
                 Text = "Logout",
-                Size = new Size(90, 32),
-                Anchor = AnchorStyles.Top |
-                         AnchorStyles.Right,
-                Location = new Point(
-                    ClientSize.Width - 115, 16)
+
+                Dock = DockStyle.Fill,
+                AutoSize = false,
+                TextAlign = ContentAlignment.MiddleCenter,
+
+                Font = new Font(
+                    "Segoe UI", 16,
+                    FontStyle.Regular,
+                    GraphicsUnit.Pixel),
+
+                Margin = new Padding(8, 6, 0, 6),
+                Padding = Padding.Empty,
+
+                BackColor = Color.White,
+                ForeColor = Color.FromArgb(18, 42, 72),
+
+                FlatStyle = FlatStyle.Flat,
+                Cursor = Cursors.Hand,
+                UseVisualStyleBackColor = false
             };
+
+            logoutButton.FlatAppearance.BorderColor =
+                Color.FromArgb(190, 200, 210);
 
             logoutButton.Click += LogoutButton_Click;
 
-            header.Controls.Add(title);
-            header.Controls.Add(logoutButton);
+            header.Controls.Add(logoutButton, 1, 0);
 
-            // Ticket display area
+            // --------------------------------------------------
+            // TICKET DISPLAY
+            // --------------------------------------------------
+
             ticketPanel = new FlowLayoutPanel
             {
                 Dock = DockStyle.Fill,
                 AutoScroll = true,
+
                 FlowDirection = FlowDirection.TopDown,
                 WrapContents = false,
-                Padding = new Padding(15),
+
+                Padding = new Padding(22, 12, 22, 12),
+                Margin = Padding.Empty,
+
                 BackColor = Color.White
             };
 
-            // Bottom section
-            Panel bottomPanel = new Panel
+            // Resize ticket cards when the window changes.
+            ticketPanel.Resize += (_, _) =>
+                ResizeTicketCards();
+
+            // --------------------------------------------------
+            // BOTTOM SECTION
+            // --------------------------------------------------
+
+            TableLayoutPanel bottomPanel = new TableLayoutPanel
             {
                 Dock = DockStyle.Bottom,
-                Height = 65,
-                Padding = new Padding(12)
+                Height = 90,
+
+                ColumnCount = 2,
+                RowCount = 1,
+
+                Padding = new Padding(22, 12, 22, 12),
+                Margin = Padding.Empty,
+
+                BackColor = Color.White
             };
 
+            bottomPanel.ColumnStyles.Add(
+                new ColumnStyle(SizeType.Percent, 100));
+
+            bottomPanel.ColumnStyles.Add(
+                new ColumnStyle(SizeType.Absolute, 184));
+
+            bottomPanel.RowStyles.Add(
+                new RowStyle(SizeType.Percent, 100));
+
+            // Selected ticket message
             selectedTicketLabel = new Label
             {
                 Text = "Select an unpaid ticket to continue.",
-                AutoSize = true,
-                Location = new Point(15, 22)
+
+                Dock = DockStyle.Fill,
+                AutoSize = false,
+                AutoEllipsis = false,
+
+                Font = new Font(
+                    "Segoe UI", 16,
+                    FontStyle.Regular,
+                    GraphicsUnit.Pixel),
+
+                TextAlign = ContentAlignment.MiddleLeft,
+                Padding = new Padding(0, 3, 8, 3),
+                Margin = Padding.Empty,
+
+                ForeColor = Color.FromArgb(18, 42, 72)
             };
 
+            bottomPanel.Controls.Add(
+                selectedTicketLabel, 0, 0);
+
+            // Payment button
             Button payButton = new Button
             {
                 Text = "Pay Selected Ticket",
-                Size = new Size(150, 35),
-                Anchor = AnchorStyles.Top |
-                         AnchorStyles.Right,
-                Location = new Point(
-                    ClientSize.Width - 180, 12)
+
+                Dock = DockStyle.Fill,
+                AutoSize = false,
+                AutoEllipsis = false,
+                TextAlign = ContentAlignment.MiddleCenter,
+
+                Font = new Font(
+                    "Segoe UI", 16,
+                    FontStyle.Bold,
+                    GraphicsUnit.Pixel),
+
+                BackColor = Color.FromArgb(35, 95, 175),
+                ForeColor = Color.White,
+
+                FlatStyle = FlatStyle.Flat,
+                Margin = new Padding(8, 6, 0, 6),
+                Padding = Padding.Empty,
+
+                Cursor = Cursors.Hand,
+                UseVisualStyleBackColor = false
             };
 
+            payButton.FlatAppearance.BorderSize = 0;
             payButton.Click += PayButton_Click;
 
-            bottomPanel.Controls.Add(selectedTicketLabel);
-            bottomPanel.Controls.Add(payButton);
+            bottomPanel.Controls.Add(payButton, 1, 0);
 
-            // Add controls to form
+            // Add form sections
             Controls.Add(ticketPanel);
             Controls.Add(bottomPanel);
             Controls.Add(header);
@@ -121,17 +242,28 @@ namespace ParkingGarage.Boundary
             Load += CustomerMenu_Load;
         }
 
-        // Load customer tickets when menu opens
+        // --------------------------------------------------
+        // LOAD CUSTOMER TICKETS
+        // --------------------------------------------------
+
         private void CustomerMenu_Load(
             object sender, EventArgs e)
         {
             LoadTickets();
         }
 
-        // Retrieve tickets using authenticated session
         public void LoadTickets()
         {
-            ticketPanel.Controls.Clear();
+            // Remove old ticket cards.
+            while (ticketPanel.Controls.Count > 0)
+            {
+                System.Windows.Forms.Control oldControl =
+                    ticketPanel.Controls[0];
+
+                ticketPanel.Controls.RemoveAt(0);
+                oldControl.Dispose();
+            }
+
             selectedTicket = null;
 
             selectedTicketLabel.Text =
@@ -159,10 +291,17 @@ namespace ParkingGarage.Boundary
                     Label emptyMessage = new Label
                     {
                         Text = "No parking tickets found.",
+
                         Font = new Font(
-                            "Arial", 12, FontStyle.Regular),
+                            "Segoe UI", 18,
+                            FontStyle.Regular,
+                            GraphicsUnit.Pixel),
+
                         AutoSize = true,
-                        Margin = new Padding(10)
+                        Margin = new Padding(6, 12, 0, 0),
+
+                        ForeColor =
+                            Color.FromArgb(18, 42, 72)
                     };
 
                     ticketPanel.Controls.Add(emptyMessage);
@@ -173,6 +312,8 @@ namespace ParkingGarage.Boundary
                 {
                     AddTicketCard(ticket);
                 }
+
+                ResizeTicketCards();
             }
             catch (Exception ex)
             {
@@ -186,7 +327,10 @@ namespace ParkingGarage.Boundary
             }
         }
 
-        // Create a ticket card
+        // --------------------------------------------------
+        // CREATE TICKET CARD
+        // --------------------------------------------------
+
         private void AddTicketCard(Ticket ticket)
         {
             string exitTime =
@@ -196,20 +340,33 @@ namespace ParkingGarage.Boundary
 
             Panel card = new Panel
             {
-                Width = 560,
-                Height = 150,
+                Width = GetTicketCardWidth(),
+                Height = 186,
+
                 BorderStyle = BorderStyle.FixedSingle,
                 BackColor = Color.White,
-                Margin = new Padding(5, 5, 5, 10),
-                Padding = new Padding(10),
+
+                Margin = new Padding(0, 0, 0, 12),
+                Padding = new Padding(14, 12, 14, 12),
+
                 Tag = ticket
             };
 
             Label ticketInformation = new Label
             {
-                AutoSize = false,
                 Dock = DockStyle.Fill,
-                Font = new Font("Arial", 11),
+                AutoSize = false,
+                AutoEllipsis = false,
+
+                Font = new Font(
+                    "Segoe UI", 17,
+                    FontStyle.Regular,
+                    GraphicsUnit.Pixel),
+
+                TextAlign = ContentAlignment.TopLeft,
+                Padding = Padding.Empty,
+                Margin = Padding.Empty,
+
                 Text =
                     $"Ticket {ticket.GetTicketid()}\n" +
                     $"Name: {ticket.GetName()}\n" +
@@ -221,14 +378,44 @@ namespace ParkingGarage.Boundary
 
             card.Controls.Add(ticketInformation);
 
-            // Select ticket by clicking its card
+            // Allow selection by clicking card or text.
             card.Click += TicketCard_Click;
             ticketInformation.Click += TicketCard_Click;
 
             ticketPanel.Controls.Add(card);
         }
 
-        // Select a ticket
+        // --------------------------------------------------
+        // RESPONSIVE TICKET CARDS
+        // --------------------------------------------------
+
+        private int GetTicketCardWidth()
+        {
+            return Math.Max(
+                260,
+                ticketPanel.ClientSize.Width
+                    - ticketPanel.Padding.Horizontal
+                    - 22);
+        }
+
+        private void ResizeTicketCards()
+        {
+            int width = GetTicketCardWidth();
+
+            foreach (System.Windows.Forms.Control item
+                in ticketPanel.Controls)
+            {
+                if (item is Panel card)
+                {
+                    card.Width = width;
+                }
+            }
+        }
+
+        // --------------------------------------------------
+        // SELECT TICKET
+        // --------------------------------------------------
+
         private void TicketCard_Click(
             object sender, EventArgs e)
         {
@@ -258,7 +445,10 @@ namespace ParkingGarage.Boundary
                 $"Selected Ticket: {ticket.GetTicketid()}";
         }
 
-        // Request payment for selected ticket
+        // --------------------------------------------------
+        // REQUEST PAYMENT
+        // --------------------------------------------------
+
         private void PayButton_Click(
             object sender, EventArgs e)
         {
@@ -301,7 +491,8 @@ namespace ParkingGarage.Boundary
                 return;
             }
 
-            // Payment form must be connected by the application.
+            // Program.cs handles payment navigation
+            // through this event.
             if (PayTicketRequested == null)
             {
                 MessageBox.Show(
@@ -318,7 +509,10 @@ namespace ParkingGarage.Boundary
                 selectedTicket.GetTicketid());
         }
 
-        // Logout
+        // --------------------------------------------------
+        // LOGOUT
+        // --------------------------------------------------
+
         private void LogoutButton_Click(
             object sender, EventArgs e)
         {
@@ -334,7 +528,8 @@ namespace ParkingGarage.Boundary
 
             try
             {
-                Account account = loginControl.CurrentAccount;
+                Account account =
+                    loginControl.CurrentAccount;
 
                 if (account == null)
                 {
