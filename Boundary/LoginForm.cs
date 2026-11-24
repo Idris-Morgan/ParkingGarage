@@ -36,8 +36,11 @@ namespace ParkingGarage.Boundary
 
             // Window configuration
             Text = "On-yeka Parking Spot - Login";
-            StartPosition = FormStartPosition.CenterScreen;
-            ClientSize = new Size(460, 430);
+            StartPosition = FormStartPosition.CenterParent;
+
+            ClientSize = new Size(540, 470);
+            MinimumSize = new Size(540, 470);
+
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MaximizeBox = false;
             MinimizeBox = false;
@@ -49,138 +52,137 @@ namespace ParkingGarage.Boundary
             ForeColor = Color.Black;
             Font = new Font("Segoe UI", 11);
 
-            // Main layout
-            TableLayoutPanel layout = new TableLayoutPanel
+            // Main layout - automatically stacks controls
+            FlowLayoutPanel layout = new FlowLayoutPanel
             {
                 Dock = DockStyle.Fill,
-                ColumnCount = 1,
-                RowCount = 7,
-                Padding = new Padding(28, 24, 28, 24),
+                FlowDirection = FlowDirection.TopDown,
+                WrapContents = false,
+                AutoScroll = true,
+                Padding = new Padding(32, 30, 32, 24),
                 BackColor = Color.White
             };
-
-            layout.ColumnStyles.Add(
-                new ColumnStyle(SizeType.Percent, 100));
-
-            layout.RowStyles.Add(
-                new RowStyle(SizeType.Absolute, 76));
-
-            layout.RowStyles.Add(
-                new RowStyle(SizeType.Absolute, 26));
-
-            layout.RowStyles.Add(
-                new RowStyle(SizeType.Absolute, 54));
-
-            layout.RowStyles.Add(
-                new RowStyle(SizeType.Absolute, 26));
-
-            layout.RowStyles.Add(
-                new RowStyle(SizeType.Absolute, 54));
-
-            layout.RowStyles.Add(
-                new RowStyle(SizeType.Absolute, 58));
-
-            layout.RowStyles.Add(
-                new RowStyle(SizeType.Percent, 100));
 
             // Login heading
             Label heading = new Label
             {
                 Text = selectedRole + " Login",
-                Dock = DockStyle.Fill,
-                TextAlign = ContentAlignment.MiddleLeft,
+                AutoSize = true,
                 Font = new Font(
                     "Segoe UI", 22, FontStyle.Bold),
-                Margin = Padding.Empty
+                ForeColor = Color.Black,
+                Margin = new Padding(0, 0, 0, 28)
             };
 
-            layout.Controls.Add(heading, 0, 0);
+            layout.Controls.Add(heading);
 
             // Username label
             Label usernameLabel = new Label
             {
                 Text = "Username",
-                Dock = DockStyle.Fill,
-                TextAlign = ContentAlignment.MiddleLeft,
-                Margin = Padding.Empty
+                AutoSize = true,
+                Font = new Font("Segoe UI", 11),
+                Margin = new Padding(0, 0, 0, 8)
             };
 
-            layout.Controls.Add(usernameLabel, 0, 1);
+            layout.Controls.Add(usernameLabel);
 
-            // Username field
+            // Username input
             usernameBox = new TextBox
             {
                 PlaceholderText = "Enter username",
-                Dock = DockStyle.Top,
                 Font = new Font("Segoe UI", 12),
                 MaxLength = 50,
-                Margin = new Padding(0, 7, 0, 0)
+                Width = 460,
+                Margin = new Padding(0, 0, 0, 22),
+                BorderStyle = BorderStyle.FixedSingle
             };
 
-            layout.Controls.Add(usernameBox, 0, 2);
+            layout.Controls.Add(usernameBox);
 
             // Password label
             Label passwordLabel = new Label
             {
                 Text = "Password",
-                Dock = DockStyle.Fill,
-                TextAlign = ContentAlignment.MiddleLeft,
-                Margin = Padding.Empty
+                AutoSize = true,
+                Font = new Font("Segoe UI", 11),
+                Margin = new Padding(0, 0, 0, 8)
             };
 
-            layout.Controls.Add(passwordLabel, 0, 3);
+            layout.Controls.Add(passwordLabel);
 
-            // Password field
+            // Password input
             passwordBox = new TextBox
             {
                 PlaceholderText = "Enter password",
-                Dock = DockStyle.Top,
                 Font = new Font("Segoe UI", 12),
                 UseSystemPasswordChar = true,
                 MaxLength = 128,
-                Margin = new Padding(0, 7, 0, 0)
+                Width = 460,
+                Margin = new Padding(0, 0, 0, 25),
+                BorderStyle = BorderStyle.FixedSingle
             };
 
-            layout.Controls.Add(passwordBox, 0, 4);
+            layout.Controls.Add(passwordBox);
 
             // Sign-in button
             Button submit = new Button
             {
                 Text = "Sign In",
-                Dock = DockStyle.Fill,
+                Width = 460,
+                Height = 48,
                 Font = new Font(
                     "Segoe UI", 12, FontStyle.Bold),
                 BackColor = Color.FromArgb(35, 95, 175),
                 ForeColor = Color.White,
                 FlatStyle = FlatStyle.Flat,
-                Margin = new Padding(0, 10, 0, 4)
+                Cursor = Cursors.Hand,
+                Margin = new Padding(0, 0, 0, 18)
             };
 
             submit.FlatAppearance.BorderSize = 0;
 
             submit.Click += (_, _) => AttemptLogin();
 
-            layout.Controls.Add(submit, 0, 5);
-
+            layout.Controls.Add(submit);
             AcceptButton = submit;
 
-            // Feedback message
+            // Login feedback
             feedbackLabel = new Label
             {
-                Dock = DockStyle.Fill,
+                AutoSize = true,
                 ForeColor = Color.Firebrick,
-                TextAlign = ContentAlignment.TopCenter,
                 Font = new Font("Segoe UI", 10),
-                Margin = new Padding(0, 14, 0, 0)
+                Margin = new Padding(0, 0, 0, 10),
+                Text = ""
             };
 
-            layout.Controls.Add(feedbackLabel, 0, 6);
+            layout.Controls.Add(feedbackLabel);
+
+            // Adjust control widths for display scaling
+            layout.Resize += (_, _) =>
+            {
+                int availableWidth = Math.Max(
+                    250,
+                    layout.ClientSize.Width
+                    - layout.Padding.Horizontal
+                    - SystemInformation.VerticalScrollBarWidth
+                    - 4);
+
+                usernameBox.Width = availableWidth;
+                passwordBox.Width = availableWidth;
+                submit.Width = availableWidth;
+
+                feedbackLabel.MaximumSize =
+                    new Size(availableWidth, 0);
+            };
 
             Controls.Add(layout);
 
             Shown += (_, _) => usernameBox.Focus();
         }
 
+        // Authenticate user
         private void AttemptLogin()
         {
             feedbackLabel.Text = "";
@@ -201,7 +203,8 @@ namespace ParkingGarage.Boundary
 
                 // The stored account role determines
                 // which menu Program.cs opens.
-                onAuthenticated?.Invoke(control.CurrentAccount);
+                onAuthenticated?.Invoke(
+                    control.CurrentAccount);
 
                 DialogResult = DialogResult.OK;
                 Close();
