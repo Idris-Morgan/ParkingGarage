@@ -234,6 +234,80 @@ namespace ParkingGarage.DBconnector
             }
         }
 
+#if DEBUG
+        // Seed three unpaid tickets for the existing demo customer.
+        // Safe to run at every debug startup: if any ticket already exists
+        // for the demo customer, existing data is left unchanged.
+        public static void SeedDemoTickets()
+        {
+            using (SQLiteConnection connection = OpenConnection())
+            using (SQLiteTransaction transaction = connection.BeginTransaction())
+            {
+                int customerId;
+                using (SQLiteCommand find = new SQLiteCommand(
+                    @"SELECT ID FROM ACCOUNT
+                      WHERE USERNAME = @username AND ROLE = 'Customer';",
+                    connection, transaction))
+                {
+                    find.Parameters.AddWithValue("@username", "demo_customer");
+                    object result = find.ExecuteScalar();
+                    if (result == null || result == DBNull.Value)
+                        throw new InvalidOperationException(
+                            "Create the demo customer before seeding tickets.");
+
+                    customerId = Convert.ToInt32(result);
+                }
+
+                using (SQLiteCommand count = new SQLiteCommand(
+                    @"SELECT COUNT(*) FROM TICKET WHERE ACCOUNT_ID = @accountId;",
+                    connection, transaction))
+                {
+                    count.Parameters.AddWithValue("@accountId", customerId);
+                    if (Convert.ToInt32(count.ExecuteScalar()) > 0)
+                    {
+                        transaction.Commit();
+                        return;
+                    }
+                }
+
+                DateTime now = DateTime.Now;
+                var sampleTickets = new[]
+                {
+                    new { Amount = 12.50, Entry = now.AddHours(-3),
+                          Exit = now.AddHours(-1).ToString(
+                              "yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture) },
+                    new { Amount = 8.00, Entry = now.AddHours(-1.5),
+                          Exit = "" },
+                    new { Amount = 22.00, Entry = now.AddHours(-8),
+                          Exit = now.AddHours(-2).ToString(
+                              "yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture) }
+                };
+
+                foreach (var sample in sampleTickets)
+                {
+                    using (SQLiteCommand insert = new SQLiteCommand(
+                        @"INSERT INTO TICKET
+                          (ACCOUNT_ID, PRICE, STATUS, ENTTIME, EXTTIME)
+                          VALUES (@accountId, @price, 'Not Paid', @entry, @exit);",
+                        connection, transaction))
+                    {
+                        insert.Parameters.AddWithValue("@accountId", customerId);
+                        insert.Parameters.AddWithValue("@price", sample.Amount);
+                        insert.Parameters.AddWithValue(
+                            "@entry",
+                            sample.Entry.ToString(
+                                "yyyy-MM-dd HH:mm:ss",
+                                CultureInfo.InvariantCulture));
+                        insert.Parameters.AddWithValue("@exit", sample.Exit);
+                        insert.ExecuteNonQuery();
+                    }
+                }
+
+                transaction.Commit();
+            }
+        }
+#endif
+
         // Check that a password hash has the expected format.
         private static bool VerifyStoredHashFormat(string passwordHash)
         {
