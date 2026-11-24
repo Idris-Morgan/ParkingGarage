@@ -9,14 +9,11 @@ namespace ParkingGarage.Entity
         private string option;
         private string wallet;
         private string phone;
-        private double hours;
+        private double parkingHours;
 
-        public Payment(
-            double total,
-            string option,
-            string wallet,
-            string phone,
-            double hours)
+        // Constructor
+        public Payment(double total, string option,
+                       string wallet, string phone, double hours)
         {
             setTotal(total);
             setOption(option);
@@ -25,6 +22,7 @@ namespace ParkingGarage.Entity
             setHours(hours);
         }
 
+        // Total
         public double getTotal()
         {
             return total;
