@@ -49,7 +49,7 @@ namespace ParkingGarage.Entity
         public void setOption(string option)
         {
             if (option != "mobilewallet" &&
-                option != "applepay" 
+                option != "applepay")
             {
                 throw new ArgumentException(
                     "Must enter a valid payment method.");
