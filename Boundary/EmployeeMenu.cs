@@ -11,7 +11,7 @@ namespace ParkingGarage.Boundary
 {
     // Employee menu for viewing and editing
     // outstanding parking tickets.
-    public sealed class EmployeeMenu : Form
+    public sealed class EmployeeMenu : MainMenu
     {
         private readonly EditControl control;
         private readonly FlowLayoutPanel tickets;
