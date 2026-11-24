@@ -38,7 +38,7 @@ namespace ParkingGarage.Boundary
             AutoScaleMode = AutoScaleMode.Font;
             Font = new Font("Segoe UI", 11);
 
-            Text = "On-yeka Parking Spot - Login | UI v4";
+            Text = "On-yeka Parking Spot - Login";
             StartPosition = FormStartPosition.CenterScreen;
             ClientSize = new Size(560, 500);
             MinimumSize = new Size(560, 500);
