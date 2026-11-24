@@ -11,6 +11,7 @@ namespace ParkingGarage.DBconnector
 {
     public static class DBConnector
     {
+        private const int SessionLifetimeHour = 8;
         // Database location:
         // C:\Users\<User>\AppData\Local\ParkingGarage\garage.db
         private static readonly string DatabaseDirectory =
@@ -158,87 +159,7 @@ namespace ParkingGarage.DBconnector
 
 
 
-        // --------------------------------------------------
-        // PASSWORD SECURITY
-        // --------------------------------------------------
-
-        // Generate a secure password hash.
-        public static string HashPassword(string password)
-        {
-            if (string.IsNullOrWhiteSpace(password))
-                throw new ArgumentException(
-                    "Password cannot be empty.");
-
-            byte[] salt = RandomNumberGenerator.GetBytes(16);
-
-            byte[] hash = Rfc2898DeriveBytes.Pbkdf2(
-                password,
-                salt,
-                PasswordIterations,
-                HashAlgorithmName.SHA256,
-                32);
-
-            return "PBKDF2-SHA256$" +
-                PasswordIterations + "$" +
-                Convert.ToBase64String(salt) + "$" +
-                Convert.ToBase64String(hash);
-        }
-
-        // Verify a password against its stored hash.
-        public static bool VerifyPassword(
-            string password,
-            string storedHash)
-        {
-            if (string.IsNullOrEmpty(password) ||
-                string.IsNullOrWhiteSpace(storedHash))
-                return false;
-
-            try
-            {
-                string[] parts = storedHash.Split('$');
-
-                if (parts.Length != 4 ||
-                    parts[0] != "PBKDF2-SHA256")
-                    return false;
-
-                if (!int.TryParse(
-                    parts[1],
-                    NumberStyles.None,
-                    CultureInfo.InvariantCulture,
-                    out int iterations))
-                    return false;
-
-                // Prevent invalid or excessive iteration values.
-                if (iterations < 100000 || iterations > 1000000)
-                    return false;
-
-                byte[] salt = Convert.FromBase64String(parts[2]);
-                byte[] expectedHash =
-                    Convert.FromBase64String(parts[3]);
-
-                if (salt.Length != 16 || expectedHash.Length != 32)
-                    return false;
-
-                byte[] actualHash = Rfc2898DeriveBytes.Pbkdf2(
-                    password,
-                    salt,
-                    iterations,
-                    HashAlgorithmName.SHA256,
-                    32);
-
-                return CryptographicOperations.FixedTimeEquals(
-                    actualHash,
-                    expectedHash);
-            }
-            catch (FormatException)
-            {
-                return false;
-            }
-            catch (ArgumentException)
-            {
-                return false;
-            }
-        }
+        
 
         // --------------------------------------------------
         // ACCOUNT METHODS
@@ -369,6 +290,7 @@ namespace ParkingGarage.DBconnector
             string tokenHash = HashSessionToken(sessionToken);
 
             DateTime now = DateTime.UtcNow;
+
             DateTime expires = now.AddHours(SessionLifetimeHours);
 
             using (SQLiteConnection connection = OpenConnection())
