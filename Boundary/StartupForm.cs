@@ -54,7 +54,7 @@ namespace ParkingGarage.Boundary
             page.ColumnStyles.Add(
                 new ColumnStyle(SizeType.Percent, 100));
 
-            // Give each element a dedicated area
+            // Dedicated rows for each component
             page.RowStyles.Add(
                 new RowStyle(SizeType.Absolute, 72));
 
@@ -67,33 +67,36 @@ namespace ParkingGarage.Boundary
             page.RowStyles.Add(
                 new RowStyle(SizeType.Absolute, 58));
 
+            // Customer and Employee buttons
             page.RowStyles.Add(
-                new RowStyle(SizeType.Absolute, 78));
+                new RowStyle(SizeType.Absolute, 82));
 
+            // Database status
             page.RowStyles.Add(
                 new RowStyle(SizeType.Absolute, 45));
 
+            // Flexible spacing
             page.RowStyles.Add(
                 new RowStyle(SizeType.Percent, 100));
 
+            // Close button
             page.RowStyles.Add(
-                new RowStyle(SizeType.Absolute, 52));
+                new RowStyle(SizeType.Absolute, 62));
 
+            // Footer
             page.RowStyles.Add(
                 new RowStyle(SizeType.Absolute, 32));
 
             Controls.Add(page);
 
-            // Application title
+            // Application heading
             Label heading = new Label
             {
                 Text = "On-yeka Parking Spot",
                 Font = new Font(
                     "Segoe UI", 20, FontStyle.Bold),
-
                 Dock = DockStyle.Fill,
                 AutoSize = false,
-
                 TextAlign = ContentAlignment.MiddleLeft,
                 ForeColor = Color.FromArgb(18, 42, 72),
                 Margin = Padding.Empty
@@ -101,7 +104,7 @@ namespace ParkingGarage.Boundary
 
             page.Controls.Add(heading, 0, 0);
 
-            // Welcome text
+            // Welcome message
             Label intro = new Label
             {
                 Text = "Welcome to On-yeka Parking Spot.",
@@ -124,13 +127,12 @@ namespace ParkingGarage.Boundary
 
             page.Controls.Add(garageArt, 0, 2);
 
-            // Role selection title
+            // Role selection heading
             Label selectionHeading = new Label
             {
                 Text = "Choose how you want to sign in",
                 Font = new Font(
                     "Segoe UI", 15, FontStyle.Bold),
-
                 Dock = DockStyle.Fill,
                 AutoSize = false,
                 TextAlign = ContentAlignment.MiddleLeft,
@@ -140,13 +142,14 @@ namespace ParkingGarage.Boundary
 
             page.Controls.Add(selectionHeading, 0, 3);
 
-            // Customer / Employee buttons
+            // Customer / Employee button layout
             TableLayoutPanel choices = new TableLayoutPanel
             {
                 Dock = DockStyle.Fill,
                 ColumnCount = 2,
                 RowCount = 1,
-                Margin = Padding.Empty
+                Margin = Padding.Empty,
+                Padding = Padding.Empty
             };
 
             choices.ColumnStyles.Add(
@@ -158,34 +161,56 @@ namespace ParkingGarage.Boundary
             choices.RowStyles.Add(
                 new RowStyle(SizeType.Percent, 100));
 
+            // Customer button
             CustomerButton = new Button
             {
                 Text = "Customer",
                 AccessibleName = "Customer",
                 Dock = DockStyle.Fill,
+
                 Font = new Font(
-                    "Segoe UI", 13, FontStyle.Bold),
+                    "Segoe UI",
+                    18,
+                    FontStyle.Bold,
+                    GraphicsUnit.Pixel),
+
+                TextAlign = ContentAlignment.MiddleCenter,
+                AutoSize = false,
+                AutoEllipsis = false,
+                Padding = Padding.Empty,
+
                 BackColor = Color.FromArgb(39, 108, 88),
                 ForeColor = Color.White,
                 FlatStyle = FlatStyle.Flat,
-                Margin = new Padding(0, 4, 9, 4),
+                Margin = new Padding(0, 6, 9, 6),
                 Cursor = Cursors.Hand,
                 UseVisualStyleBackColor = false
             };
 
             CustomerButton.FlatAppearance.BorderSize = 0;
 
+            // Employee button
             EmployeeButton = new Button
             {
                 Text = "Employee",
                 AccessibleName = "Employee",
                 Dock = DockStyle.Fill,
+
                 Font = new Font(
-                    "Segoe UI", 13, FontStyle.Bold),
+                    "Segoe UI",
+                    18,
+                    FontStyle.Bold,
+                    GraphicsUnit.Pixel),
+
+                TextAlign = ContentAlignment.MiddleCenter,
+                AutoSize = false,
+                AutoEllipsis = false,
+                Padding = Padding.Empty,
+
                 BackColor = Color.White,
                 ForeColor = Color.FromArgb(18, 42, 72),
                 FlatStyle = FlatStyle.Flat,
-                Margin = new Padding(9, 4, 0, 4),
+                Margin = new Padding(9, 6, 0, 6),
                 Cursor = Cursors.Hand,
                 UseVisualStyleBackColor = false
             };
@@ -207,7 +232,7 @@ namespace ParkingGarage.Boundary
 
             page.Controls.Add(choices, 0, 4);
 
-            // Database initialization status
+            // Database status
             StatusLabel = new Label
             {
                 Text = "Preparing the local database...",
@@ -221,29 +246,52 @@ namespace ParkingGarage.Boundary
 
             page.Controls.Add(StatusLabel, 0, 5);
 
-            // Close button container
-            FlowLayoutPanel closePanel = new FlowLayoutPanel
-            {
-                Dock = DockStyle.Fill,
-                FlowDirection = FlowDirection.RightToLeft,
-                WrapContents = false,
-                Margin = Padding.Empty,
-                Padding = Padding.Empty
-            };
+            // Close button layout
+            // A table layout prevents the button from
+            // being vertically clipped by flow positioning.
+            TableLayoutPanel closePanel =
+                new TableLayoutPanel
+                {
+                    Dock = DockStyle.Fill,
+                    ColumnCount = 2,
+                    RowCount = 1,
+                    Margin = Padding.Empty,
+                    Padding = new Padding(0, 6, 0, 6)
+                };
 
-            // Explicit size and font prevent oversized Close text
+            closePanel.ColumnStyles.Add(
+                new ColumnStyle(SizeType.Percent, 100));
+
+            closePanel.ColumnStyles.Add(
+                new ColumnStyle(SizeType.Absolute, 125));
+
+            closePanel.RowStyles.Add(
+                new RowStyle(SizeType.Percent, 100));
+
+            // Close button
             Button exit = new Button
             {
                 Text = "Close",
-                Width = 110,
-                Height = 38,
+                AccessibleName = "Close application",
+
+                Dock = DockStyle.Fill,
+                AutoSize = false,
+                AutoEllipsis = false,
+
                 Font = new Font(
-                    "Segoe UI", 10, FontStyle.Regular),
+                    "Segoe UI",
+                    16,
+                    FontStyle.Regular,
+                    GraphicsUnit.Pixel),
+
+                TextAlign = ContentAlignment.MiddleCenter,
+                Padding = Padding.Empty,
+                Margin = Padding.Empty,
+
                 BackColor = Color.White,
                 ForeColor = Color.FromArgb(18, 42, 72),
+
                 FlatStyle = FlatStyle.Flat,
-                Margin = new Padding(0, 4, 0, 0),
-                AutoSize = false,
                 Cursor = Cursors.Hand,
                 UseVisualStyleBackColor = false
             };
@@ -253,7 +301,7 @@ namespace ParkingGarage.Boundary
 
             exit.Click += (_, _) => Close();
 
-            closePanel.Controls.Add(exit);
+            closePanel.Controls.Add(exit, 1, 0);
             page.Controls.Add(closePanel, 0, 7);
 
             CancelButton = exit;
@@ -275,7 +323,7 @@ namespace ParkingGarage.Boundary
 
             page.Controls.Add(footer, 0, 8);
 
-            // Initialize database when the form appears
+            // Initialize database when startup appears
             if (initializeOnShow)
             {
                 Shown += async (_, _) =>
