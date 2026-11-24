@@ -96,7 +96,7 @@ namespace ParkingGarage.Boundary
 
             payButton = new Button
             {
-                Text = "Pay Now (Simulated)",
+                Text = "Pay Now",
                 Dock = DockStyle.Fill
             };
             payButton.Click += (_, _) => SubmitPayment();
