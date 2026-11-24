@@ -37,7 +37,7 @@ namespace ParkingGarage.Control
             try
             {
                 DBConnector.update(new Ticket(ticket.GetTicketid(),ticket.GetName(),ticket.GetEntry(),ticket.GetExit(),(double)amount, ticket.GetStatus())), reason, loginControl.CurrentAccount.GetUsername());
-                return null
+                return null;
             }
             catch (DbException)
             {
