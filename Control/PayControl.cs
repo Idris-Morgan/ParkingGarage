@@ -100,7 +100,7 @@ namespace ParkingGarage.Control
 
             // DBConnector handles the payment INSERT and ticket status UPDATE
             // together in one SQLite transaction.
-            DBConnector.save(payment, paidTicketId);
+            DBConnector.save(payment, paidTicketId, loginControl.GetCurrentSessionToken());
 
             LastReceipt = "Payment successful.\n" +
                 "Ticket #: " + paidTicketId + "\n" +

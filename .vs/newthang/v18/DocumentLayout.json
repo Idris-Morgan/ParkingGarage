@@ -3,16 +3,24 @@
   "WorkspaceRootPath": "C:\\Users\\MYLDAVIS\\newthang\\",
   "Documents": [
     {
+      "AbsoluteMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|C:\\Users\\MYLDAVIS\\newthang\\Control\\LoginControl.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|solutionrelative:Control\\LoginControl.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|C:\\Users\\MYLDAVIS\\newthang\\Entity\\Account.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|solutionrelative:Entity\\Account.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|C:\\Users\\MYLDAVIS\\newthang\\DBconnector\\DBConnector.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|solutionrelative:DBconnector\\DBConnector.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
       "AbsoluteMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|C:\\Users\\MYLDAVIS\\newthang\\Control\\EditControl.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
       "RelativeMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|solutionrelative:Control\\EditControl.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     },
     {
       "AbsoluteMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|C:\\Users\\MYLDAVIS\\newthang\\Entity\\Payment.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
       "RelativeMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|solutionrelative:Entity\\Payment.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
-    },
-    {
-      "AbsoluteMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|C:\\Users\\MYLDAVIS\\newthang\\DBconnector\\DBConnector.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
-      "RelativeMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|solutionrelative:DBconnector\\DBConnector.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     },
     {
       "AbsoluteMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|C:\\Users\\MYLDAVIS\\newthang\\Control\\StartupControl.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
@@ -67,10 +75,6 @@
       "RelativeMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|solutionrelative:Entity\\TicketList.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     },
     {
-      "AbsoluteMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|C:\\Users\\MYLDAVIS\\newthang\\Entity\\Account.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
-      "RelativeMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|solutionrelative:Entity\\Account.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
-    },
-    {
       "AbsoluteMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|C:\\Users\\MYLDAVIS\\newthang\\Control\\Controller.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
       "RelativeMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|solutionrelative:Control\\Controller.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     }
@@ -91,6 +95,20 @@
             {
               "$type": "Document",
               "DocumentIndex": 0,
+              "Title": "LoginControl.cs",
+              "DocumentMoniker": "C:\\Users\\MYLDAVIS\\newthang\\Control\\LoginControl.cs",
+              "RelativeDocumentMoniker": "Control\\LoginControl.cs",
+              "ToolTip": "C:\\Users\\MYLDAVIS\\newthang\\Control\\LoginControl.cs",
+              "RelativeToolTip": "Control\\LoginControl.cs",
+              "ViewState": "AgIAAE4AAAAAAAAAAAAAAFgAAAAiAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-11-24T04:53:45.544Z",
+              "EditorCaption": "",
+              "OwnerCaption": "%3"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 3,
               "Title": "EditControl.cs",
               "DocumentMoniker": "C:\\Users\\MYLDAVIS\\newthang\\Control\\EditControl.cs",
               "RelativeDocumentMoniker": "Control\\EditControl.cs",
@@ -104,21 +122,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 10,
-              "Title": "MainMenu.cs",
-              "DocumentMoniker": "C:\\Users\\MYLDAVIS\\newthang\\Boundary\\MainMenu.cs",
-              "RelativeDocumentMoniker": "Boundary\\MainMenu.cs",
-              "ToolTip": "C:\\Users\\MYLDAVIS\\newthang\\Boundary\\MainMenu.cs",
-              "RelativeToolTip": "Boundary\\MainMenu.cs",
-              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2026-11-24T01:12:42.19Z",
-              "EditorCaption": "",
-              "OwnerCaption": "%3"
-            },
-            {
-              "$type": "Document",
-              "DocumentIndex": 6,
+              "DocumentIndex": 8,
               "Title": "EditForm.cs",
               "DocumentMoniker": "C:\\Users\\MYLDAVIS\\newthang\\Boundary\\EditForm.cs",
               "RelativeDocumentMoniker": "Boundary\\EditForm.cs",
@@ -132,7 +136,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 5,
+              "DocumentIndex": 7,
               "Title": "CustomerMenu.cs",
               "DocumentMoniker": "C:\\Users\\MYLDAVIS\\newthang\\Boundary\\CustomerMenu.cs",
               "RelativeDocumentMoniker": "Boundary\\CustomerMenu.cs",
@@ -152,7 +156,7 @@
               "RelativeDocumentMoniker": "DBconnector\\DBConnector.cs",
               "ToolTip": "C:\\Users\\MYLDAVIS\\newthang\\DBconnector\\DBConnector.cs",
               "RelativeToolTip": "DBconnector\\DBConnector.cs",
-              "ViewState": "AgIAABoBAAAAAAAAAAAAAKAAAAAzAAAAAAAAAA==",
+              "ViewState": "AgIAAGMCAAAAAAAAAAAAAPkAAAAfAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
               "WhenOpened": "2026-11-23T05:13:40.834Z",
               "EditorCaption": "",
@@ -160,7 +164,35 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 3,
+              "DocumentIndex": 1,
+              "Title": "Account.cs",
+              "DocumentMoniker": "C:\\Users\\MYLDAVIS\\newthang\\Entity\\Account.cs",
+              "RelativeDocumentMoniker": "Entity\\Account.cs",
+              "ToolTip": "C:\\Users\\MYLDAVIS\\newthang\\Entity\\Account.cs",
+              "RelativeToolTip": "Entity\\Account.cs",
+              "ViewState": "AgIAAAMAAAAAAAAAAAAIwE8AAAABAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-11-23T05:39:38.036Z",
+              "EditorCaption": "",
+              "OwnerCaption": "%3"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 12,
+              "Title": "MainMenu.cs",
+              "DocumentMoniker": "C:\\Users\\MYLDAVIS\\newthang\\Boundary\\MainMenu.cs",
+              "RelativeDocumentMoniker": "Boundary\\MainMenu.cs",
+              "ToolTip": "C:\\Users\\MYLDAVIS\\newthang\\Boundary\\MainMenu.cs",
+              "RelativeToolTip": "Boundary\\MainMenu.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-11-24T01:12:42.19Z",
+              "EditorCaption": "",
+              "OwnerCaption": "%3"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 5,
               "Title": "StartupControl.cs",
               "DocumentMoniker": "C:\\Users\\MYLDAVIS\\newthang\\Control\\StartupControl.cs",
               "RelativeDocumentMoniker": "Control\\StartupControl.cs",
@@ -174,7 +206,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 1,
+              "DocumentIndex": 4,
               "Title": "Payment.cs",
               "DocumentMoniker": "C:\\Users\\MYLDAVIS\\newthang\\Entity\\Payment.cs",
               "RelativeDocumentMoniker": "Entity\\Payment.cs",
@@ -188,7 +220,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 4,
+              "DocumentIndex": 6,
               "Title": ".gitignore",
               "DocumentMoniker": "C:\\Users\\MYLDAVIS\\newthang\\.gitignore",
               "RelativeDocumentMoniker": ".gitignore",
@@ -202,7 +234,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 9,
+              "DocumentIndex": 11,
               "Title": "PayForm.cs",
               "DocumentMoniker": "C:\\Users\\MYLDAVIS\\newthang\\Boundary\\PayForm.cs",
               "RelativeDocumentMoniker": "Boundary\\PayForm.cs",
@@ -216,7 +248,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 8,
+              "DocumentIndex": 10,
               "Title": "StartupForm.cs",
               "DocumentMoniker": "C:\\Users\\MYLDAVIS\\newthang\\Boundary\\StartupForm.cs",
               "RelativeDocumentMoniker": "Boundary\\StartupForm.cs",
@@ -230,7 +262,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 7,
+              "DocumentIndex": 9,
               "Title": "Theme.cs",
               "DocumentMoniker": "C:\\Users\\MYLDAVIS\\newthang\\Boundary\\Theme.cs",
               "RelativeDocumentMoniker": "Boundary\\Theme.cs",
@@ -244,7 +276,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 12,
+              "DocumentIndex": 14,
               "Title": "EmployeeMenu.cs",
               "DocumentMoniker": "C:\\Users\\MYLDAVIS\\newthang\\Boundary\\EmployeeMenu.cs",
               "RelativeDocumentMoniker": "Boundary\\EmployeeMenu.cs",
@@ -258,7 +290,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 11,
+              "DocumentIndex": 13,
               "Title": "LoginForm.cs",
               "DocumentMoniker": "C:\\Users\\MYLDAVIS\\newthang\\Boundary\\LoginForm.cs",
               "RelativeDocumentMoniker": "Boundary\\LoginForm.cs",
@@ -272,7 +304,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 14,
+              "DocumentIndex": 16,
               "Title": "session.cs",
               "DocumentMoniker": "C:\\Users\\MYLDAVIS\\newthang\\Entity\\session.cs",
               "RelativeDocumentMoniker": "Entity\\session.cs",
@@ -284,7 +316,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 15,
+              "DocumentIndex": 17,
               "Title": "TicketList.cs",
               "DocumentMoniker": "C:\\Users\\MYLDAVIS\\newthang\\Entity\\TicketList.cs",
               "RelativeDocumentMoniker": "Entity\\TicketList.cs",
@@ -298,7 +330,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 13,
+              "DocumentIndex": 15,
               "Title": "Ticket.cs",
               "DocumentMoniker": "C:\\Users\\MYLDAVIS\\newthang\\Entity\\Ticket.cs",
               "RelativeDocumentMoniker": "Entity\\Ticket.cs",
@@ -312,21 +344,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 16,
-              "Title": "Account.cs",
-              "DocumentMoniker": "C:\\Users\\MYLDAVIS\\newthang\\Entity\\Account.cs",
-              "RelativeDocumentMoniker": "Entity\\Account.cs",
-              "ToolTip": "C:\\Users\\MYLDAVIS\\newthang\\Entity\\Account.cs",
-              "RelativeToolTip": "Entity\\Account.cs",
-              "ViewState": "AgIAAD8AAAAAAAAAAAAIwE8AAAABAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2026-11-23T05:39:38.036Z",
-              "EditorCaption": "",
-              "OwnerCaption": "%3"
-            },
-            {
-              "$type": "Document",
-              "DocumentIndex": 17,
+              "DocumentIndex": 18,
               "Title": "Controller.cs",
               "DocumentMoniker": "C:\\Users\\MYLDAVIS\\newthang\\Control\\Controller.cs",
               "RelativeDocumentMoniker": "Control\\Controller.cs",

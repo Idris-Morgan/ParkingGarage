@@ -9,36 +9,57 @@ namespace ParkingGarage.Control
     public class LoginControl
     {
         private Account currentAccount;
+        private string currentSessionTOken;
+
+
 
         // The UI uses this to select CustomerMenu or EmployeeMenu.
         public Account CurrentAccount
         {
             get { return currentAccount; }
         }
+        public string GetCurrentSessionToken()
+        {
+            return currentSessionTOken
+        }
 
         // login(string, string): bool
         public bool login(string username, string password)
         {
-            currentAccount = null;
-            username = (username ?? "").Trim();
+           if(currentSessionTOken != null)
+                return false;
+            CurrentAccount = null;
+            username =(username ?? "").Trim();
 
-            if (!validateInput(username, password))
+            if(!validateInput(username, password))
             {
-                DBConnector.saveFailedLogin(username);
+                DBConnector.saveFailedLogin(username, password);
                 return false;
             }
-
             Account account = DBConnector.getUser(username);
 
-            if (!authenticate(password, account))
-            {
+            if (!authenticate(password, account)) {
                 DBConnector.saveFailedLogin(username);
                 return false;
+            
             }
+            string newSessionToken = DBConnector.CreateSession(account.GetAccountid());
 
-            DBConnector.saveLogin(account.GetUsername());
+            try
+            {
+                DBConnector.saveLogin(account.GetUsername());
+            }
+            catch
+            {
+                DBConnector.RevokeSession(newSessionToken);
+                throw;
+            }
+            currentSessionTOken = newSessionToken;
+
             currentAccount = account;
+
             return true;
+
         }
 
         // validateInput(string, string): bool
@@ -64,6 +85,7 @@ namespace ParkingGarage.Control
         // Called by LogoutControl.endSession().
         public void ClearSession()
         {
+            currentSessionTOken = null;
             currentAccount = null;
         }
     }

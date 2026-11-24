@@ -27,26 +27,29 @@ namespace ParkingGarage.DBconnector
             "Data Source=" + DatabasePath + ";Version=3;";
 
         // Open SQLite connection
-        private static SQLiteConnection OpenConnection()
+       private static SQLiteConnection OpenConnection()
         {
             Directory.CreateDirectory(DatabaseDirectory);
-
-            SQLiteConnection connection =
-                new SQLiteConnection(ConnectionString);
-
-            connection.Open();
-
-            using (SQLiteCommand command =
-                new SQLiteCommand(connection))
+            SQLiteConnection connection = new SQLiteConnection(ConnectionString);
+            try
             {
-                command.CommandText = "PRAGMA foreign_keys = ON;";
-                command.ExecuteNonQuery();
+                connection.Open();
 
-                command.CommandText = "PRAGMA busy_timeout = 5000;";
-                command.ExecuteNonQuery();
+                using (SQLiteCommand command = new SQLiteCommand(connection))
+                {
+                    command.CommandText = "PRAGMA foreign_keys = ON;";
+                    command.ExecuteNonQuery();
+
+                    command.CommandText = "PRAGMA busy_timeout = 5000;";
+                    command.ExecuteNonQuery();
+                }
+                return connection;
             }
-
-            return connection;
+            catch
+            {
+                connection.Dispose();
+                throw; 
+            }
         }
 
         // Initialize Database
@@ -146,9 +149,33 @@ namespace ParkingGarage.DBconnector
                     }
                 }
 
-                transaction.Commit();
+                //checks the current database version
+                int databaseVersion;
+
+                using(SQLiteCommand versionCommand = new SQLiteCommand("PRAGMA user_version;", connection, transaction))
+                {
+                    databaseVersion = Convert.ToInt32(versionCommand.ExecuteScalar());
+                }
+                //marks an unversied db
+                if(databaseVersion == 0)
+                {
+                    using (SQLiteCommand updateVersion = new SQLiteCommand("PRAGMA user_version = 1;", connection, transaction))
+                    {
+                        updateVersion.ExecuteNonQuery();
+                    }
+                }
+                if (databaseVersion > 1)
+                {
+                    throw new InvalidOperationException(
+                                        "the database was created by a newer version" + "of ParkingGarage. Please update the application.");
+
+                }
+                transaction.Commit(); 
+
             }
         }
+        
+        
 
         // Alias matching the original class design
         public static void initializeDB()
@@ -220,7 +247,7 @@ namespace ParkingGarage.DBconnector
                 return false;
 
             if (!int.TryParse(parts[1], out int iterations) ||
-                iterations < 100000 ||
+                iterations < 10000 ||
                 iterations > 1000000)
                 return false;
 
@@ -406,19 +433,43 @@ namespace ParkingGarage.DBconnector
         // --------------------------------------------------
 
         // Get Ticket.
-        public static Ticket getTicket(int id)
+        public static Ticket getTicket(int id, string sessionToken)
         {
+            if (id <= 0 || string.IsNullOrWhiteSpace(sessionToken))
+                return null;
+
+            string tokenHash = HashSessionToken(sessionToken);
+
             using (SQLiteConnection connection = OpenConnection())
             using (SQLiteCommand command = new SQLiteCommand(
                 @"SELECT T.TICID, A.NAME, T.PRICE,
-                         T.STATUS, T.ENTTIME, T.EXTTIME
-                  FROM TICKET T
-                  INNER JOIN ACCOUNT A
-                    ON A.ID = T.ACCOUNT_ID
-                  WHERE T.TICID = @id;",
+                 T.STATUS, T.ENTTIME, T.EXTTIME
+          FROM TICKET T
+          INNER JOIN ACCOUNT A
+              ON A.ID = T.ACCOUNT_ID
+          INNER JOIN USERSESSION S
+              ON S.ACCOUNT_ID = A.ID
+          INNER JOIN ACCOUNT U
+              ON U.ID = S.ACCOUNT_ID
+          WHERE T.TICID = @id
+          AND S.TOKEN_HASH = @tokenHash
+          AND S.IS_REVOKED = 0
+          AND S.EXPIRES_AT > @now
+          AND (
+              U.ROLE = 'Employee'
+              OR
+              (U.ROLE = 'Customer'
+                  AND T.ACCOUNT_ID = U.ID)
+          );",
                 connection))
             {
                 command.Parameters.AddWithValue("@id", id);
+
+                command.Parameters.AddWithValue(
+                    "@tokenHash", tokenHash);
+
+                command.Parameters.AddWithValue(
+                    "@now", DateTime.UtcNow.ToString("O"));
 
                 using (SQLiteDataReader reader =
                     command.ExecuteReader())
@@ -431,48 +482,53 @@ namespace ParkingGarage.DBconnector
         }
 
         // Get Tickets.
-        public static TicketList getTickets(string username)
+        public static TicketList getTickets(string sessionToken)
         {
             TicketList tickets = new TicketList();
 
-            Account account = getUser(username);
+            if (string.IsNullOrWhiteSpace(sessionToken))
+                throw new UnauthorizedAccessException(
+                    "An active session is required.");
 
-            if (account == null)
-                return tickets;
+            string tokenHash = HashSessionToken(sessionToken);
 
-            string sql = account.GetRole() == "Employee"
-                ? @"SELECT T.TICID, A.NAME, T.PRICE,
-                           T.STATUS, T.ENTTIME, T.EXTTIME
-                    FROM TICKET T
-                    INNER JOIN ACCOUNT A
-                        ON A.ID = T.ACCOUNT_ID
-                    WHERE T.STATUS COLLATE NOCASE <> 'Paid'
-                    ORDER BY T.TICID;"
-                : @"SELECT T.TICID, A.NAME, T.PRICE,
-                           T.STATUS, T.ENTTIME, T.EXTTIME
-                    FROM TICKET T
-                    INNER JOIN ACCOUNT A
-                        ON A.ID = T.ACCOUNT_ID
-                    WHERE T.ACCOUNT_ID = @accountId
-                    ORDER BY T.TICID;";
+            string sql = @"
+        SELECT T.TICID, A.NAME, T.PRICE,
+               T.STATUS, T.ENTTIME, T.EXTTIME
+        FROM TICKET T
+        INNER JOIN ACCOUNT A
+            ON A.ID = T.ACCOUNT_ID
+        INNER JOIN USERSESSION S
+            ON S.ACCOUNT_ID = A.ID
+        INNER JOIN ACCOUNT U
+            ON U.ID = S.ACCOUNT_ID
+        WHERE S.TOKEN_HASH = @tokenHash
+        AND S.IS_REVOKED = 0
+        AND S.EXPIRES_AT > @now
+        AND (
+            (U.ROLE = 'Employee'
+                AND T.STATUS COLLATE NOCASE <> 'Paid')
+            OR
+            (U.ROLE = 'Customer'
+                AND T.ACCOUNT_ID = U.ID)
+        )
+        ORDER BY T.TICID;";
 
             using (SQLiteConnection connection = OpenConnection())
             using (SQLiteCommand command =
                 new SQLiteCommand(sql, connection))
             {
-                if (account.GetRole() == "Customer")
-                {
-                    command.Parameters.AddWithValue(
-                        "@accountId", account.GetAccountid());
-                }
+                command.Parameters.AddWithValue(
+                    "@tokenHash", tokenHash);
+
+                command.Parameters.AddWithValue(
+                    "@now", DateTime.UtcNow.ToString("O"));
 
                 using (SQLiteDataReader reader =
                     command.ExecuteReader())
                 {
                     while (reader.Read())
-                    {
                         tickets.Add(ReadTicket(reader));
-                    }
                 }
             }
 
@@ -497,7 +553,7 @@ namespace ParkingGarage.DBconnector
         // --------------------------------------------------
 
         // Save Payment.
-        public static void save(Payment payment, int ticketId)
+        public static void save(Payment payment, int ticketId, string sessionToken)
         {
             if (payment == null)
                 throw new ArgumentNullException(nameof(payment));
@@ -516,6 +572,7 @@ namespace ParkingGarage.DBconnector
                     "Invalid payment amount or parking hours.");
             }
 
+
             using (SQLiteConnection connection = OpenConnection())
             using (SQLiteTransaction transaction =
                 connection.BeginTransaction())
@@ -524,12 +581,21 @@ namespace ParkingGarage.DBconnector
 
                 using (SQLiteCommand find = new SQLiteCommand(
                     @"SELECT PRICE
-                      FROM TICKET
-                      WHERE TICID = @id
-                      AND STATUS COLLATE NOCASE <> 'Paid';",
+                      FROM TICKET T
+                      INNER JOIN USERSESSION S
+                        ON T.ACCOUNT_ID = S.ACCOUNT_ID
+                      INNER JOIN ACCOUNT A
+                      WHERE T.TICID = @id
+                      AND S.TOKEN_HASH = @tokenHash
+                      AND S.IS_REVOKED = 0
+                      AND S.EXPIRES_AT > @now
+                      AND A.ROKE = 'Customer'
+                      AND T.STATUS COLLATE NOCASE <> 'Paid';",
                     connection, transaction))
                 {
                     find.Parameters.AddWithValue("@id", ticketId);
+                    find.Parameters.AddWithValue("@tokenHash", tokenHash);
+                    find.Parameters.AddWithValue("@now", DateTime.UtcNow.ToString("0"));
 
                     object result = find.ExecuteScalar();
 
@@ -548,6 +614,10 @@ namespace ParkingGarage.DBconnector
                     throw new InvalidOperationException(
                         "Payment does not match ticket balance.");
                 }
+                if (string.IsNullOrWhiteSPace(sessionToken))
+                    throw new unautherizedAccessException(
+                        "An active customer session is required");
+                string tokenHash = HashSessionToken(sessionToken);
 
                 using (SQLiteCommand insert = new SQLiteCommand(
                     @"INSERT INTO PAYMENT
@@ -607,8 +677,11 @@ namespace ParkingGarage.DBconnector
         public static void update(
             Ticket ticket,
             string reason,
-            string employeeUsername)
+            string sessionToken)
         {
+            if (string.IsNullOrWhiteSpace(sessionToken))
+                throw new UnaurthorizedAccessException("An active employee session is required.");
+            string tokenHash = HashSessionToken(sessionToken);
             if (ticket == null)
                 throw new ArgumentNullException(nameof(ticket));
 
@@ -633,18 +706,24 @@ namespace ParkingGarage.DBconnector
                 using (SQLiteCommand findEmployee =
                     new SQLiteCommand(
                     @"SELECT ID FROM ACCOUNT
-                      WHERE USERNAME = @username
-                      AND ROLE = 'Employee';",
+                      A INNER JOIN USERSESSION S
+                       ON A.ID = S.ACCOUNT_ID WHERE S.TOKEN_HASH = @tokenHash
+                       AND S.IS_REVOKED = 0 
+                       AND S.EXPIRES_AT > @now
+                       AND A.ROLE = 'Employee';",
                     connection, transaction))
                 {
                     findEmployee.Parameters.AddWithValue(
-                        "@username", employeeUsername);
+                        "@tokenHash", tokenHash);
+                    findEmployee.Parameters.AddWithValue(
+                        "now", DataTime.UtcNow.ToString("0"));
+
 
                     object result = findEmployee.ExecuteScalar();
 
                     if (result == null || result == DBNull.Value)
                         throw new UnauthorizedAccessException(
-                            "Employee account required.");
+                            "A valid employee session is required.");
 
                     employeeId = Convert.ToInt32(result);
                 }

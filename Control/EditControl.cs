@@ -36,7 +36,7 @@ namespace ParkingGarage.Control
             // The RAD ticket schema stores the updated price and has no field for the reason.
             try
             {
-                DBConnector.update(new Ticket(ticket.GetTicketid(),ticket.GetName(),ticket.GetEntry(),ticket.GetExit(),(double)amount, ticket.GetStatus()), reason, loginControl.CurrentAccount.GetUsername());
+                DBConnector.update(new Ticket(ticket.GetTicketid(),ticket.GetName(),ticket.GetEntry(),ticket.GetExit(),(double)amount, ticket.GetStatus()), reason, sessionToken);
                 return null;
             }
             catch (DbException)

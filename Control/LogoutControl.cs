@@ -35,6 +35,30 @@ namespace ParkingGarage.Control
                 throw new UnauthorizedAccessException(
                     "The logout username does not match the active session.");
             }
+            string sessionToken = loginControl.GetCurrentSessionToken();
+            if (string.IsNullOrEmpty(sessionToken))
+            {
+                throw new InvalidOperationException(
+                    "the active session token is mising.");
+            }
+            bool revoked = DBconnector.RevokeSession(sessionToken);
+            if (!revoked)
+            {
+                throw new InvalidOperationException(
+                    "Unable to revoke the user session.");
+            }
+            try
+            {
+                DBConnector.saveLogout(username);
+
+            }
+            finally
+            {
+                loginControl.ClearSession();
+            }
+        }
+
+
 
             // Record logout date and time in SQLite
             bool saved = DBConnector.saveLogout(username);
