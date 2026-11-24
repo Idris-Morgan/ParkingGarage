@@ -27,7 +27,10 @@ namespace ParkingGarage.Boundary
 
             this.demo = demo;
 
-            // Window configuration
+            // --------------------------------------------------
+            // WINDOW CONFIGURATION
+            // --------------------------------------------------
+
             Text = "On-yeka Parking Spot";
             StartPosition = FormStartPosition.CenterScreen;
 
@@ -43,8 +46,12 @@ namespace ParkingGarage.Boundary
             BackColor = Color.FromArgb(247, 249, 251);
             ForeColor = Color.FromArgb(18, 42, 72);
 
-            // Main viewport
-            // Allows scrolling when the window is small.
+            // --------------------------------------------------
+            // MAIN VIEWPORT
+            // --------------------------------------------------
+
+            // The viewport fills the window while keeping
+            // the application content at a consistent width.
             Panel viewport = new Panel
             {
                 Dock = DockStyle.Fill,
@@ -54,8 +61,12 @@ namespace ParkingGarage.Boundary
 
             Controls.Add(viewport);
 
-            // Main content container
-            // Fixed width prevents stretching when maximized.
+            // --------------------------------------------------
+            // MAIN CONTENT CONTAINER
+            // --------------------------------------------------
+
+            // Fixed content width prevents the garage image
+            // and buttons from stretching when maximized.
             TableLayoutPanel page = new TableLayoutPanel
             {
                 ColumnCount = 1,
@@ -76,7 +87,8 @@ namespace ParkingGarage.Boundary
             page.ColumnStyles.Add(
                 new ColumnStyle(SizeType.Percent, 100));
 
-            // Dedicated row heights
+            // Dedicated heights for each section.
+            // No percentage-height spacers are used.
             int[] rowHeights =
             {
                 90,  // Application title
@@ -142,8 +154,8 @@ namespace ParkingGarage.Boundary
                 AutoSize = false,
 
                 TextAlign = ContentAlignment.MiddleLeft,
-                ForeColor = Color.FromArgb(80, 105, 130),
 
+                ForeColor = Color.FromArgb(80, 105, 130),
                 Margin = Padding.Empty
             };
 
@@ -153,6 +165,8 @@ namespace ParkingGarage.Boundary
             // PARKING GARAGE IMAGE
             // --------------------------------------------------
 
+            // GarageArt remains constrained to the width
+            // of the main content container.
             GarageArt garageArt = new GarageArt
             {
                 Dock = DockStyle.Fill,
@@ -162,14 +176,15 @@ namespace ParkingGarage.Boundary
             page.Controls.Add(garageArt, 0, 2);
 
             // --------------------------------------------------
-            // SIGN-IN HEADING
+            // SIGN-IN SECTION HEADING
             // --------------------------------------------------
 
+            // Use a fixed font size instead of repeatedly
+            // creating and disposing fonts during resizing.
             Label selectionHeading = new Label
             {
                 Text = "Choose how you want to sign in",
 
-                // Smaller font prevents horizontal clipping.
                 Font = new Font(
                     "Segoe UI",
                     13,
@@ -182,53 +197,13 @@ namespace ParkingGarage.Boundary
                 UseCompatibleTextRendering = true,
                 TextAlign = ContentAlignment.MiddleLeft,
 
-                Padding = new Padding(0, 4, 6, 6),
+                Padding = new Padding(0, 4, 0, 6),
 
                 ForeColor = Color.FromArgb(18, 42, 72),
                 Margin = Padding.Empty
             };
 
             page.Controls.Add(selectionHeading, 0, 3);
-
-            // Adjust the heading if display scaling makes
-            // its text too wide for the available space.
-            void FitSelectionHeading()
-            {
-                int availableWidth =
-                    selectionHeading.ClientSize.Width -
-                    selectionHeading.Padding.Horizontal - 8;
-
-                if (availableWidth <= 0)
-                    return;
-
-                for (float size = 13f; size >= 10f; size -= 0.5f)
-                {
-                    using Font candidate = new Font(
-                        "Segoe UI",
-                        size,
-                        FontStyle.Bold);
-
-                    int textWidth = TextRenderer.MeasureText(
-                        selectionHeading.Text,
-                        candidate,
-                        new Size(int.MaxValue, 65),
-                        TextFormatFlags.SingleLine |
-                        TextFormatFlags.NoPadding).Width;
-
-                    if (textWidth <= availableWidth)
-                    {
-                        Font oldFont = selectionHeading.Font;
-                        selectionHeading.Font =
-                            (Font)candidate.Clone();
-
-                        oldFont.Dispose();
-                        break;
-                    }
-                }
-            }
-
-            selectionHeading.Resize += (_, _) =>
-                FitSelectionHeading();
 
             // --------------------------------------------------
             // CUSTOMER / EMPLOYEE BUTTONS
@@ -237,6 +212,7 @@ namespace ParkingGarage.Boundary
             TableLayoutPanel choices = new TableLayoutPanel
             {
                 Dock = DockStyle.Fill,
+
                 ColumnCount = 2,
                 RowCount = 1,
 
@@ -318,6 +294,7 @@ namespace ParkingGarage.Boundary
             EmployeeButton.FlatAppearance.BorderColor =
                 Color.FromArgb(190, 200, 210);
 
+            // Disable login until database setup finishes.
             CustomerButton.Enabled = false;
             EmployeeButton.Enabled = false;
 
@@ -413,6 +390,7 @@ namespace ParkingGarage.Boundary
             exit.Click += (_, _) => Close();
 
             closePanel.Controls.Add(exit, 1, 0);
+
             page.Controls.Add(closePanel, 0, 6);
 
             CancelButton = exit;
@@ -441,11 +419,11 @@ namespace ParkingGarage.Boundary
             page.Controls.Add(footer, 0, 7);
 
             // --------------------------------------------------
-            // RESPONSIVE POSITIONING
+            // RESPONSIVE WINDOW POSITIONING
             // --------------------------------------------------
 
-            // Keep content horizontally centered.
-            // Do not stretch controls when maximizing.
+            // Center the fixed-width content horizontally.
+            // Do not resize the font or stretch the controls.
             void CenterContent()
             {
                 int left = Math.Max(
@@ -459,7 +437,6 @@ namespace ParkingGarage.Boundary
                 CenterContent();
 
             CenterContent();
-            FitSelectionHeading();
 
             // --------------------------------------------------
             // DATABASE INITIALIZATION
@@ -472,7 +449,10 @@ namespace ParkingGarage.Boundary
             }
         }
 
-        // Initialize the local database.
+        // --------------------------------------------------
+        // INITIALIZE DATABASE
+        // --------------------------------------------------
+
         internal async Task InitializeAsync()
         {
             try
@@ -511,7 +491,10 @@ namespace ParkingGarage.Boundary
             }
         }
 
-        // Open Customer or Employee login.
+        // --------------------------------------------------
+        // OPEN CUSTOMER OR EMPLOYEE LOGIN
+        // --------------------------------------------------
+
         private void OpenRole(string role)
         {
             if (!Ready)
