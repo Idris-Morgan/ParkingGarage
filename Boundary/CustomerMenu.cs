@@ -1,36 +1,36 @@
 
 using System;
+using System.Collections.Generic;
 using System.Drawing;
 using System.Windows.Forms;
 using ParkingGarage.Control;
+using ParkingGarage.DBconnector;
+using ParkingGarage.Entity;
 
-namespace ParkingGarage.View
+namespace ParkingGarage.Boundary
 {
     public class CustomerMenu : Form
     {
-        private readonly ICustomerMenuControl customerControl;
-        private readonly string sessionToken;
+        private readonly LoginControl loginControl;
 
         private readonly FlowLayoutPanel ticketPanel;
         private readonly Label selectedTicketLabel;
-        private CustomerTicketInfo selectedTicket;
 
+        private Ticket selectedTicket;
+
+        // Event used to request payment for a selected ticket.
         public event Action<int> PayTicketRequested;
 
-        public CustomerMenu(
-            ICustomerMenuControl customerControl,
-            string sessionToken)
+        public CustomerMenu(LoginControl loginControl)
         {
-            this.customerControl = customerControl
-                ?? throw new ArgumentNullException(
-                    nameof(customerControl));
+            this.loginControl = loginControl ??
+                throw new ArgumentNullException(nameof(loginControl));
 
-            if (string.IsNullOrWhiteSpace(sessionToken))
-                throw new ArgumentException(
-                    "A valid session is required.",
-                    nameof(sessionToken));
-
-            this.sessionToken = sessionToken;
+            if (!loginControl.HasActiveSession("Customer"))
+            {
+                throw new UnauthorizedAccessException(
+                    "An authenticated customer session is required.");
+            }
 
             // Form settings
             Text = "On-yeka Parking Spot - Customer Menu";
@@ -121,14 +121,15 @@ namespace ParkingGarage.View
             Load += CustomerMenu_Load;
         }
 
-        // Load customer tickets
+        // Load customer tickets when menu opens
         private void CustomerMenu_Load(
             object sender, EventArgs e)
         {
             LoadTickets();
         }
 
-        private void LoadTickets()
+        // Retrieve tickets using authenticated session
+        public void LoadTickets()
         {
             ticketPanel.Controls.Clear();
             selectedTicket = null;
@@ -138,11 +139,22 @@ namespace ParkingGarage.View
 
             try
             {
-                var tickets =
-                    customerControl.GetCustomerTickets(
-                        sessionToken);
+                if (!loginControl.HasActiveSession("Customer"))
+                {
+                    throw new UnauthorizedAccessException(
+                        "Your session is no longer active.");
+                }
 
-                if (tickets == null || tickets.Count == 0)
+                string sessionToken =
+                    loginControl.GetCurrentSessionToken();
+
+                TicketList ticketList =
+                    DBConnector.getTickets(sessionToken);
+
+                IReadOnlyList<Ticket> tickets =
+                    ticketList.GetTickets();
+
+                if (tickets.Count == 0)
                 {
                     Label emptyMessage = new Label
                     {
@@ -157,7 +169,7 @@ namespace ParkingGarage.View
                     return;
                 }
 
-                foreach (CustomerTicketInfo ticket in tickets)
+                foreach (Ticket ticket in tickets)
                 {
                     AddTicketCard(ticket);
                 }
@@ -165,6 +177,7 @@ namespace ParkingGarage.View
             catch (Exception ex)
             {
                 MessageBox.Show(
+                    this,
                     "Unable to load your tickets.\n" +
                     ex.Message,
                     "Customer Menu Error",
@@ -173,10 +186,14 @@ namespace ParkingGarage.View
             }
         }
 
-        // Create an individual ticket card
-        private void AddTicketCard(
-            CustomerTicketInfo ticket)
+        // Create a ticket card
+        private void AddTicketCard(Ticket ticket)
         {
+            string exitTime =
+                string.IsNullOrWhiteSpace(ticket.GetExit())
+                    ? "pending"
+                    : ticket.GetExit();
+
             Panel card = new Panel
             {
                 Width = 560,
@@ -194,17 +211,17 @@ namespace ParkingGarage.View
                 Dock = DockStyle.Fill,
                 Font = new Font("Arial", 11),
                 Text =
-                    $"Ticket {ticket.TicketId}\n" +
-                    $"Name: {ticket.CustomerName}\n" +
-                    $"Entry: {ticket.EntryTime}\n" +
-                    $"Exit: {ticket.ExitTime}\n" +
-                    $"Amount: {ticket.Amount:C2}\n" +
-                    $"Status: {ticket.Status}"
+                    $"Ticket {ticket.GetTicketid()}\n" +
+                    $"Name: {ticket.GetName()}\n" +
+                    $"Entry: {ticket.GetEntry()}\n" +
+                    $"Exit: {exitTime}\n" +
+                    $"Amount: {ticket.GetAmount():C2}\n" +
+                    $"Status: {ticket.GetStatus()}"
             };
 
             card.Controls.Add(ticketInformation);
 
-            // Allow selecting the ticket by clicking its card
+            // Select ticket by clicking its card
             card.Click += TicketCard_Click;
             ticketInformation.Click += TicketCard_Click;
 
@@ -215,37 +232,40 @@ namespace ParkingGarage.View
         private void TicketCard_Click(
             object sender, EventArgs e)
         {
-            Control clickedControl = sender as Control;
+            System.Windows.Forms.Control clickedControl =
+                sender as System.Windows.Forms.Control;
 
             Panel card = clickedControl as Panel
                 ?? clickedControl?.Parent as Panel;
 
-            if (card?.Tag is not CustomerTicketInfo ticket)
+            if (card?.Tag is not Ticket ticket)
                 return;
 
             selectedTicket = ticket;
 
-            if (ticket.Status.Equals(
+            if (string.Equals(
+                ticket.GetStatus(),
                 "Paid",
                 StringComparison.OrdinalIgnoreCase))
             {
                 selectedTicketLabel.Text =
-                    $"Ticket {ticket.TicketId} is already paid.";
+                    $"Ticket {ticket.GetTicketid()} is already paid.";
 
                 return;
             }
 
             selectedTicketLabel.Text =
-                $"Selected Ticket: {ticket.TicketId}";
+                $"Selected Ticket: {ticket.GetTicketid()}";
         }
 
-        // Continue to payment
+        // Request payment for selected ticket
         private void PayButton_Click(
             object sender, EventArgs e)
         {
             if (selectedTicket == null)
             {
                 MessageBox.Show(
+                    this,
                     "Please select a ticket first.",
                     "No Ticket Selected",
                     MessageBoxButtons.OK,
@@ -254,11 +274,13 @@ namespace ParkingGarage.View
                 return;
             }
 
-            if (selectedTicket.Status.Equals(
+            if (string.Equals(
+                selectedTicket.GetStatus(),
                 "Paid",
                 StringComparison.OrdinalIgnoreCase))
             {
                 MessageBox.Show(
+                    this,
                     "This ticket has already been paid.",
                     "Payment Not Available",
                     MessageBoxButtons.OK,
@@ -267,8 +289,33 @@ namespace ParkingGarage.View
                 return;
             }
 
-            PayTicketRequested?.Invoke(
-                selectedTicket.TicketId);
+            if (!loginControl.HasActiveSession("Customer"))
+            {
+                MessageBox.Show(
+                    this,
+                    "Your session has expired. Please log in again.",
+                    "Session Expired",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning);
+
+                return;
+            }
+
+            // Payment form must be connected by the application.
+            if (PayTicketRequested == null)
+            {
+                MessageBox.Show(
+                    this,
+                    "The payment screen has not been connected yet.",
+                    "Payment Unavailable",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Information);
+
+                return;
+            }
+
+            PayTicketRequested.Invoke(
+                selectedTicket.GetTicketid());
         }
 
         // Logout
@@ -276,6 +323,7 @@ namespace ParkingGarage.View
             object sender, EventArgs e)
         {
             DialogResult result = MessageBox.Show(
+                this,
                 "Are you sure you want to log out?",
                 "Confirm Logout",
                 MessageBoxButtons.YesNo,
@@ -286,9 +334,22 @@ namespace ParkingGarage.View
 
             try
             {
-                customerControl.Logout(sessionToken);
+                Account account = loginControl.CurrentAccount;
+
+                if (account == null)
+                {
+                    throw new InvalidOperationException(
+                        "No customer is currently logged in.");
+                }
+
+                LogoutControl logoutControl =
+                    new LogoutControl(loginControl);
+
+                logoutControl.logout(
+                    account.GetUsername());
 
                 MessageBox.Show(
+                    this,
                     "You have successfully logged out!",
                     "Logout",
                     MessageBoxButtons.OK,
@@ -299,6 +360,7 @@ namespace ParkingGarage.View
             catch (Exception ex)
             {
                 MessageBox.Show(
+                    this,
                     "Logout failed.\n" + ex.Message,
                     "Logout Error",
                     MessageBoxButtons.OK,

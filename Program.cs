@@ -52,15 +52,18 @@ namespace ParkingGarage
             // based on the authenticated account's role.
             try
             {
-                if (account.GetRole() == "Customer")
+                
+            if (account.GetRole() == "Customer")
+            
+            {
+                // Open the customer menu using the
+                // existing authenticated login session.
+                using (CustomerMenu menu = new CustomerMenu(loginControl))
                 {
-                    using (MainMenu menu = new MainMenu(loginControl))
-                    {
-                        TicketList tickets = DBConnector.getTickets(loginControl.GetCurrentSessionToken());
-                        menu.display(account.GetUsername(), tickets);
-                        menu.ShowDialog(owner);
-                    }
+                    menu.ShowDialog(owner);
                 }
+            }
+
                 
                 else if (account.GetRole() == "Employee")
                 {

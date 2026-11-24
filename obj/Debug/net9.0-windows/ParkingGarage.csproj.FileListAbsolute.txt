@@ -1,0 +1,9 @@
+C:\Users\gdort\ParkingGarage\obj\Debug\net9.0-windows\ParkingGarage.csproj.AssemblyReference.cache
+C:\Users\gdort\ParkingGarage\obj\Debug\net9.0-windows\ParkingGarage.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\gdort\ParkingGarage\obj\Debug\net9.0-windows\ParkingGarage.AssemblyInfoInputs.cache
+C:\Users\gdort\ParkingGarage\obj\Debug\net9.0-windows\ParkingGarage.AssemblyInfo.cs
+C:\Users\gdort\ParkingGarage\obj\Debug\net9.0-windows\ParkingGarage.csproj.CoreCompileInputs.cache
+C:\Users\gdort\ParkingGarage\obj\Debug\net9.0-windows\ParkingGarage.sourcelink.json
+C:\Users\gdort\ParkingGarage\obj\Debug\net9.0-windows\ParkingGarage.dll
+C:\Users\gdort\ParkingGarage\obj\Debug\net9.0-windows\refint\ParkingGarage.dll
+C:\Users\gdort\ParkingGarage\obj\Debug\net9.0-windows\ParkingGarage.pdb
