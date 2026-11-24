@@ -1,11 +1,10 @@
-
 using System;
+using System.Text.RegularExpressions;
 
 namespace ParkingGarage.Entity
 {
     public class Payment
     {
-        // Private Attributes
         private double total;
         private string option;
         private string wallet;
@@ -32,14 +31,16 @@ namespace ParkingGarage.Entity
         public void setTotal(double total)
         {
             if (double.IsNaN(total) ||
-                double.IsInfinity(total) || total < 0)
+                double.IsInfinity(total) ||
+                total < 0)
+            {
                 throw new ArgumentException(
                     "Total cannot be negative or invalid.");
+            }
 
             this.total = total;
         }
 
-        // Payment Option
         public string getOption()
         {
             return option;
@@ -49,15 +50,15 @@ namespace ParkingGarage.Entity
         {
             if (option != "debit" &&
                 option != "credit" &&
-                option != "applepay" &&
-                option != "mobilewallet")
+                option != "applepay")
+            {
                 throw new ArgumentException(
-                    "Invalid payment option.");
+                    "Must enter a valid payment method.");
+            }
 
             this.option = option;
         }
 
-        // Wallet
         public string getWallet()
         {
             return wallet;
@@ -65,14 +66,15 @@ namespace ParkingGarage.Entity
 
         public void setWallet(string wallet)
         {
-            if (string.IsNullOrWhiteSpace(wallet))
-                throw new ArgumentException(
-                    "Wallet cannot be empty.");
+            if (string.IsNullOrWhiteSpace(wallet) ||
+                wallet.Length > 50)
+            {
+                throw new ArgumentException("Invalid wallet.");
+            }
 
-            this.wallet = wallet;
+            this.wallet = wallet.Trim();
         }
 
-        // Phone
         public string getPhone()
         {
             return phone;
@@ -81,27 +83,31 @@ namespace ParkingGarage.Entity
         public void setPhone(string phone)
         {
             if (string.IsNullOrWhiteSpace(phone) ||
-                phone.Length < 10 || phone.Length > 15)
+                !Regex.IsMatch(phone, @"^\+?[0-9]{10,15}$"))
+            {
                 throw new ArgumentException(
-                    "Phone or device ID must be 10 to 15 characters.");
+                    "Phone number must contain 10 to 15 digits.");
+            }
 
             this.phone = phone;
         }
 
-        // Hours
         public double getHours()
         {
-            return parkingHours;
+            return hours;
         }
 
         public void setHours(double hours)
         {
             if (double.IsNaN(hours) ||
-                double.IsInfinity(hours) || hours <= 0)
+                double.IsInfinity(hours) ||
+                hours <= 0)
+            {
                 throw new ArgumentException(
                     "Parking hours must be greater than zero.");
+            }
 
-            this.parkingHours = hours;
+            this.hours = hours;
         }
     }
 }

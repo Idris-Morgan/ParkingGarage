@@ -1,19 +1,19 @@
-
 using System;
 
 namespace ParkingGarage.Entity
 {
     public class Account
     {
-        // Private Attributes
         private int accountid;
         private string username;
         private string passwordHash;
         private string role;
 
-        // Constructor
-        public Account(int accountid, string username,
-                       string passwordHash, string role)
+        public Account(
+            int accountid,
+            string username,
+            string passwordHash,
+            string role)
         {
             SetAccountid(accountid);
             SetUsername(username);
@@ -21,7 +21,6 @@ namespace ParkingGarage.Entity
             SetRole(role);
         }
 
-        // Account ID
         public int GetAccountid()
         {
             return accountid;
@@ -35,7 +34,6 @@ namespace ParkingGarage.Entity
             this.accountid = accountid;
         }
 
-        // Username
         public string GetUsername()
         {
             return username;
@@ -44,13 +42,15 @@ namespace ParkingGarage.Entity
         public void SetUsername(string username)
         {
             if (string.IsNullOrWhiteSpace(username) ||
-                username.Length > 50)
+                username.Length > 50 ||
+                username.Length < 3)
+            {
                 throw new ArgumentException("Invalid username.");
+            }
 
-            this.username = username;
+            this.username = username.Trim();
         }
 
-        // Password Hash
         public string GetPasswordHash()
         {
             return passwordHash;
@@ -64,7 +64,6 @@ namespace ParkingGarage.Entity
             this.passwordHash = passwordHash;
         }
 
-        // Role
         public string GetRole()
         {
             return role;

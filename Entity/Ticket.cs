@@ -1,11 +1,9 @@
-
 using System;
 
 namespace ParkingGarage.Entity
 {
     public class Ticket
     {
-        // Private Attributes
         private int ticketid;
         private string name;
         private string entry;
@@ -13,19 +11,22 @@ namespace ParkingGarage.Entity
         private double amount;
         private string status;
 
-        // Constructor
-        public Ticket(int ticketid, string name, string entry,
-                      string exit, double amount, string status)
+        public Ticket(
+            int ticketid,
+            string name,
+            string entry,
+            string exit,
+            double amount,
+            string status)
         {
-            this.ticketid = ticketid;
-            this.name = name;
-            this.entry = entry;
-            this.exit = exit;
-            this.amount = amount;
-            this.status = status;
+            SetTicketid(ticketid);
+            SetName(name);
+            SetEntry(entry);
+            SetExit(exit);
+            SetAmount(amount);
+            SetStatus(status);
         }
 
-        // Ticket ID
         public int GetTicketid()
         {
             return ticketid;
@@ -33,10 +34,12 @@ namespace ParkingGarage.Entity
 
         public void SetTicketid(int ticketid)
         {
+            if (ticketid < 0)
+                throw new ArgumentException("Invalid ticket ID.");
+
             this.ticketid = ticketid;
         }
 
-        // Name
         public string GetName()
         {
             return name;
@@ -44,10 +47,12 @@ namespace ParkingGarage.Entity
 
         public void SetName(string name)
         {
-            this.name = name;
+            if (string.IsNullOrWhiteSpace(name) || name.Length > 100)
+                throw new ArgumentException("Invalid customer name.");
+
+            this.name = name.Trim();
         }
 
-        // Entry
         public string GetEntry()
         {
             return entry;
@@ -55,10 +60,12 @@ namespace ParkingGarage.Entity
 
         public void SetEntry(string entry)
         {
+            if (string.IsNullOrWhiteSpace(entry))
+                throw new ArgumentException("Entry time is required.");
+
             this.entry = entry;
         }
 
-        // Exit
         public string GetExit()
         {
             return exit;
@@ -66,10 +73,9 @@ namespace ParkingGarage.Entity
 
         public void SetExit(string exit)
         {
-            this.exit = exit;
+            this.exit = exit ?? "";
         }
 
-        // Amount
         public double GetAmount()
         {
             return amount;
@@ -77,10 +83,16 @@ namespace ParkingGarage.Entity
 
         public void SetAmount(double amount)
         {
+            if (double.IsNaN(amount) ||
+                double.IsInfinity(amount) ||
+                amount < 0)
+            {
+                throw new ArgumentException("Invalid ticket amount.");
+            }
+
             this.amount = amount;
         }
 
-        // Status
         public string GetStatus()
         {
             return status;
@@ -88,6 +100,9 @@ namespace ParkingGarage.Entity
 
         public void SetStatus(string status)
         {
+            if (status != "Paid" && status != "Not Paid")
+                throw new ArgumentException("Invalid ticket status.");
+
             this.status = status;
         }
     }
