@@ -12,7 +12,7 @@ namespace ParkingGarage.Control
 
         public EditControl(LoginControl loginControl)
         {
-            this.loginControl = loginControl ?? throw new ArgumentNullException(nameof(database));
+            this.loginControl = loginControl ?? throw new ArgumentNullException(nameof(loginControl));
         }
 
         public IReadOnlyList<Ticket> GetOutstandingTickets() => DBConnector.getTickets(loginControl.CurrentAccount.GetUsername()).GetTickets();
@@ -36,7 +36,7 @@ namespace ParkingGarage.Control
             // The RAD ticket schema stores the updated price and has no field for the reason.
             try
             {
-                DBConnector.update(new Ticket(ticket.GetTicketid(),ticket.GetName(),ticket.GetEntry(),ticket.GetExit(),(double)amount, ticket.GetStatus())), reason, loginControl.CurrentAccount.GetUsername());
+                DBConnector.update(new Ticket(ticket.GetTicketid(),ticket.GetName(),ticket.GetEntry(),ticket.GetExit(),(double)amount, ticket.GetStatus()), reason, loginControl.CurrentAccount.GetUsername());
                 return null;
             }
             catch (DbException)
@@ -45,7 +45,7 @@ namespace ParkingGarage.Control
             }
             catch (InvalidOperationException)
             {
-                return "This ticket changed or is no longer outstanding. Close this form and select it again."
+                return "This ticket changed or is no longer outstanding. Close this form and select it again.";
             }
         }
     }
